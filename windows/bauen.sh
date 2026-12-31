@@ -2,7 +2,7 @@
 # Baut Dartwurf_<Version>.exe, eine einzelne Datei ohne Installation. Aufruf in Git Bash: sh bauen.sh [zielordner]
 # Die Version steht nur an einer Stelle: unten auf der Seite in index.html
 # Braucht nur Windows (der Compiler liegt bei .NET 4) und drei Dateien aus dem NuGet-Paket Microsoft.Web.WebView2:
-# Microsoft.Web.WebView2.Core.dll, Microsoft.Web.WebView2.WinForms.dll (lib/net462) und WebView2Loader.dll (x64).
+# Microsoft.Web.WebView2.Core.dll, Microsoft.Web.WebView2.WinForms.dll (lib/net45) und WebView2Loader.dll (x64).
 set -e
 HIER=$(cd "$(dirname "$0")" && pwd); WEB="$HIER/.."; V=$(sed -n 's/.*<footer id="fuss">.* Version \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' "$WEB/index.html")
 [ -n "$V" ] || { echo "Keine Version im Fuß von index.html gefunden"; exit 1; }
