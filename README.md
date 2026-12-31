@@ -76,7 +76,7 @@ Ohne Autodarts misst die Seite nur die Bewegung. Mehr unter [Funktionen im Detai
 
 **Du brauchst:** Rechner mit Chrome, eine Webcam, [Python](https://www.python.org/) und für die Treffer ein Board mit Autodarts.
 
-1. **Herunterladen** (grüner Knopf „Code“, dann ZIP) und entpacken.
+1. **[Die ZIP-Datei herunterladen](https://github.com/MeisterTR/Dartwurfanalyse/releases/latest)** (unten unter „Assets“, `Dartwurfanalyse_….zip`) und entpacken.
 2. **`start.cmd` doppelklicken.** Die Seite öffnet sich unter `http://localhost:8092`.
 3. **Kamera aufstellen:** genau seitlich zum Wurfarm, auf Schulterhöhe, 2 bis 3 m entfernt → [Anleitung](docs/Einrichtung.md#kamera-aufstellen)
 4. **Unter Einstellungen** „Board suchen“, Wurfarm und Oberarmlänge eintragen, dann unter „Werfen“ den Test starten.
