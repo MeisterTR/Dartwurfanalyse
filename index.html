@@ -653,7 +653,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.3</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.4</footer>
 
 <script src="wurf.js"></script>
 <script>
@@ -2055,6 +2055,7 @@ async function eigeneNetze() {
 // Welche Rechner bieten den Ereigniskanal von Autodarts an? Es wird nur verbunden, nichts gesendet.
 // Mit fetch ging das nicht zuverlässig: Abgebrochene Versuche belegen dort weiter die 256 Verbindungsplätze des Browsers.
 // Chrome verzögert viele WebSockets auf einmal um bis zu 5 s, daher 7 s je Netz.
+// Erst das eigene Netz, dann die üblichen: Das Board kann in einem anderen Netz hängen als dieses Gerät.
 // Vereinfacht: nur /24-Netze und Port 3180, wer es anders hat, tippt die Adresse ein
 async function boardSuchen() {
   if (location.protocol === 'https:') return melden('Suchen geht nur, wenn die Seite lokal geöffnet ist. Bitte die Adresse eintippen.', 'schlecht');
@@ -2070,7 +2071,7 @@ async function boardSuchen() {
   let funde = await fragen(['localhost'], 1000);
   const bekannt = /(\d+\.\d+\.\d+)(\.|:|$)/.exec($('boardadresse').value)?.[1];
   const eigene = await eigeneNetze();
-  for (const netz of new Set([bekannt, ...(eigene.length ? eigene : ['192.168.178', '192.168.1', '192.168.0', '192.168.2', '192.168.10', '10.0.0'])].filter(Boolean))) {
+  for (const netz of new Set([bekannt, ...eigene, '192.168.178', '192.168.1', '192.168.0', '192.168.2', '192.168.10', '10.0.0'].filter(Boolean))) {
     if (suche !== meine || funde.length) break;
     melden(`Suche in ${netz}.1 bis ${netz}.254 …`);
     funde = await fragen(Array.from({ length: 254 }, (_, i) => `${netz}.${i + 1}`), 7000);

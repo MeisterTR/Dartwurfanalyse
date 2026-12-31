@@ -4,6 +4,10 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.4 (31.12.2026)
+
+- Boardsuche: Nach dem eigenen Netz werden auch die üblichen Heimnetze durchsucht, falls das Board in einem anderen hängt
+
 ## 1.0.3 (31.12.2026)
 
 - Android: Einzelne Ausreißer beim Erkennen des Arms werden herausgefiltert
