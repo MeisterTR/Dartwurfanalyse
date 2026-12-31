@@ -345,6 +345,8 @@ const genau = (t) => (t.ziel === 'Bull' ? t.abstand <= 6.4 : t.feld === t.ziel);
 
 // Was hängt bei dieser Person mit den Treffern zusammen? Über alle Serien, aber nur innerhalb jeder Serie verglichen,
 // sonst zählten Tagesform und Kamerastandort mit. Gefragt ist: Liegt der Pfeil weiter weg, wenn der Wert anders ist als üblich?
+// Links und rechts sieht die Kamera von der Seite nicht, deshalb eine Liste zum Selbstprüfen (übliche Trainertipps)
+const SEITE = 'Prüfe: Füße bei jedem Wurf an derselben Stelle. Ellbogen zeigt zum Ziel, nicht nach außen. Hand geht gerade zum Ziel und bleibt kurz stehen. Alle Finger lassen den Pfeil los, ohne ihn zu verdrehen.';
 const AB_PFEILE = 200; // darunter gehen auch echte Zusammenhänge im Zufall unter
 function wasZaehlt(tests) {
   const serien = tests.map((t) => t.wuerfe.filter((w) => w.treffer?.abstand != null)).filter((s) => s.length >= 8);
@@ -552,7 +554,7 @@ function testAuswerten(wuerfe, best, oberarm = 30, was) {
     weg(e.mitte.x, sx) && `${zahl(weg(e.mitte.x, sx))} mm zu weit ${e.mitte.x > 0 ? 'rechts' : 'links'}`,
     weg(e.mitte.y, sy) && `${zahl(weg(e.mitte.y, sy))} mm zu ${e.mitte.y > 0 ? 'hoch' : 'tief'}`,
   ].filter(Boolean);
-  if (richtung.length) e.tipps.push({ titel: `Du wirfst im Schnitt ${richtung.join(' und ')}.`, text: 'Das passiert regelmäßig, ist also kein Zufall und am leichtesten zu ändern: Stand oder Zielpunkt anpassen und den Test wiederholen.', ansage: `Du wirfst im Schnitt ${richtung.join(' und ').replace(/\d+ mm /g, '')}.` });
+  if (richtung.length) e.tipps.push({ titel: `Du wirfst im Schnitt ${richtung.join(' und ')}.`, text: 'Das passiert regelmäßig, ist also kein Zufall und am leichtesten zu ändern: Stand oder Zielpunkt anpassen und den Test wiederholen.' + (weg(e.mitte.x, sx) ? ' ' + SEITE : ''), ansage: `Du wirfst im Schnitt ${richtung.join(' und ').replace(/\d+ mm /g, '')}.` });
 
   const abseits = e.konstanz.filter((k) => !k.nurZeigen && k.bereich && lage(k, k.typisch, k.bereich) && Math.abs(k.typisch - k.bereich.mitte) > 1.5 * k.bereich.breite)
     .sort((a, b) => Math.abs(b.typisch - b.bereich.mitte) / b.bereich.breite - Math.abs(a.typisch - a.bereich.mitte) / a.bereich.breite)[0];
@@ -581,7 +583,7 @@ function testAuswerten(wuerfe, best, oberarm = 30, was) {
   };
   const [kx, ky] = [kern(x), kern(y)];
   if (ky > 1.8 * kx) e.tipps.push({ titel: `Deine Pfeile streuen vor allem in der Höhe (${zahl(ky)} mm, seitlich ${zahl(kx)} mm).`, text: 'Das kommt meist vom Loslassen: gleiches Tempo, gleicher Moment. Den Moment selbst kann die Webcam nicht messen.', ansage: 'Deine Pfeile streuen vor allem in der Höhe.' });
-  if (kx > 1.8 * ky) e.tipps.push({ titel: `Deine Pfeile streuen vor allem seitlich (${zahl(kx)} mm, in der Höhe ${zahl(ky)} mm).`, text: 'Das sieht die Kamera von der Seite nicht. Prüfe, ob Schulter, Ellbogen und Hand in einer Linie zum Ziel stehen.', ansage: 'Deine Pfeile streuen vor allem seitlich.' });
+  if (kx > 1.8 * ky) e.tipps.push({ titel: `Deine Pfeile streuen vor allem seitlich (${zahl(kx)} mm, in der Höhe ${zahl(ky)} mm).`, text: 'Das sieht die Kamera von der Seite nicht. ' + (e.tipps.some((t) => t.text.includes(SEITE)) ? 'Die Prüfliste steht oben.' : SEITE), ansage: 'Deine Pfeile streuen vor allem seitlich.' });
 
   const verlauf = zusammenhang(h.map((w) => [w.nr, w.treffer.abstand]));
   if (verlauf > 0) e.tipps.push({ titel: 'Gegen Ende wirst du ungenauer.', text: 'Öfter kurze Pausen machen, lieber mehrere kurze Tests als einen langen.', ansage: 'Gegen Ende wirst du ungenauer.' });

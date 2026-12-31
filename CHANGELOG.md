@@ -4,6 +4,10 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.6 (31.12.2026)
+
+- Landen die Pfeile oft links oder rechts oder streuen sie seitlich, steht beim Hinweis jetzt eine kurze Prüfliste (Stand, Ellbogen, Hand, Loslassen)
+
 ## 1.0.5 (31.12.2026)
 
 - Der Rat nach dem Test richtet sich nach deinen Treffern: Ab 200 Pfeilen nennt er nur noch Werte, mit denen deine Pfeile wandern, nicht mehr einfach den mit der größten Schwankung

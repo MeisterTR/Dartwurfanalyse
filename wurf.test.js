@@ -201,6 +201,14 @@ for (const [name, aendern, muster] of faelle) {
   const seite = wasZaehlt(Array.from({ length: 16 }, () => ({ wuerfe: serie(21, (x) => { const z = normal(); x.strecken = 165 + 5 * z; x.dx = 40 + 10 * normal() + 10 * z; x.dy = 10 * normal(); }) })));
   assert(seite.werte.find((d) => d.k === 'strecken').r > 0.4, JSON.stringify(seite.werte.map((d) => [d.k, d.r])));
 }
+// Links und rechts: Prüfliste, aber nur einmal
+{
+  const tipps = (f) => testAuswerten(serie(30, f)).tipps.map((t) => t.text).join(' | ');
+  const liste = (s) => s.split('Ellbogen zeigt zum Ziel').length - 1;
+  assert.equal(liste(tipps((x, i) => { x.dx = 40 + (i % 3) * 4; x.dy = [-9, 0, 9][i % 3]; })), 1, 'Versatz nach rechts');
+  assert.equal(liste(tipps((x, i) => { x.dx = [-50, 0, 50][i % 3]; x.dy = [-9, 0, 9][(i + 1) % 3]; })), 1, 'seitliche Streuung');
+  assert.equal(liste(tipps((x, i) => { x.dy = -40 + [-9, 0, 9][(i + 1) % 3]; x.dx = [-9, 0, 9][i % 3]; })), 0, 'nur zu tief: keine Liste');
+}
 // Einordnung und Bestbereich
 const knapp = testAuswerten([5, 10, 15, 20, 25, 30, 75].map((abstand) => ({ treffer: { feld: abstand > 70 ? 'M20' : 'S20', ziel: 'T20', dx: 0, dy: abstand, abstand } })));
 assert(knapp.imFeld === 6 && knapp.schlecht[0].feld === 'M20');
