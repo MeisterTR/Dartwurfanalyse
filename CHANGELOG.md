@@ -4,6 +4,11 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.7 (31.12.2026)
+
+- Geführte Einheit: „Pfeile ziehen“ und die Hinweise kommen nach einem Teilstück nur noch einmal
+- Geführte Einheit: Am Ende wird auch das Ergebnis der Messung angesagt, Abstand und wichtigster Rat
+
 ## 1.0.6 (31.12.2026)
 
 - Landen die Pfeile oft links oder rechts oder streuen sie seitlich, steht beim Hinweis jetzt eine kurze Prüfliste (Stand, Ellbogen, Hand, Loslassen)

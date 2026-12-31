@@ -653,7 +653,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.6</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.7</footer>
 
 <script src="wurf.js"></script>
 <script>
@@ -960,6 +960,7 @@ async function testStarten() {
 
 // ---- Geführte Einheit ---- Vier Schritte, jeder wird wie ein Test gespeichert
 let einheit = null;
+let rundeAngesagt = false; // „Pfeile ziehen“ kommt vom Board und vom Ende eines Teilstücks, je Aufnahme aber nur einmal
 const AUFWAERMEN = 15;
 
 function schrittStarten(davor = []) {
@@ -978,14 +979,15 @@ function schrittStarten(davor = []) {
   anzeigen();
 }
 
-function schrittWeiter(fertig, davor) {
-  if (einheit.nr === 1) Object.assign(einheit, { messung: fertig, ueben: schwaeche(meine(), einheit.ziel) });
+function schrittWeiter(fertig, davor, urteil) {
+  if (einheit.nr === 1) Object.assign(einheit, { messung: fertig, urteil, ueben: schwaeche(meine(), einheit.ziel) });
   if (++einheit.nr < 4) return schrittStarten(davor);
   const { messung } = einheit;
+  urteil = einheit.urteil; // das der Messung, die wird auch gezeigt
   einheit = null;
   anzeigen();
   ansehen(messung);
-  sagen([...davor, 'Einheit fertig.']);
+  sagen([...davor, 'Einheit fertig.', ...urteil]);
 }
 
 function testPruefen() {
@@ -1003,14 +1005,16 @@ function testBeenden() {
     foto: beste && { bild: fotos.get(beste), nr: liste.indexOf(beste), b: video.videoWidth, h: video.videoHeight },
   };
   if (liste.length < 6 && test.art !== 'warm') return alert('Für eine Auswertung braucht es mindestens 6 Würfe. Der Test läuft weiter.');
-  const davor = einheit && liste.length ? rundeGesagt(liste, Math.min(3, liste.length), best) : [];
+  const davor = einheit && liste.length && !rundeAngesagt ? rundeGesagt(liste, Math.min(3, liste.length), best) : [];
+  if (davor.length) rundeAngesagt = true;
   const tipp = testAuswerten(liste, best, person.oberarm, wasZaehlt(meine())).tipps[0]; // vor dem Ablegen, danach zählt dieser Test schon zum Bestbereich
   wuerfe = []; // gehört jetzt zum Test, sonst würde neueSerie() sie doppelt sichern
   neueSerie();
   if (liste.length >= 3) ablegen(fertig); // abgekürztes Aufwärmen kann leer sein
-  if (einheit) return schrittWeiter(fertig, davor);
+  const urteil = [...schnittGesagt(liste), tipp?.ansage ?? OHNE_TIPP];
+  if (einheit) return schrittWeiter(fertig, davor, urteil);
   ansehen(fertig);
-  sagen(['Test fertig.', ...schnittGesagt(liste), tipp?.ansage ?? OHNE_TIPP]);
+  sagen(['Test fertig.', ...urteil]);
 }
 
 // Auch freies Werfen und abgebrochene Tests zählen für den Bestbereich
@@ -1925,7 +1929,7 @@ async function boardAbfragen() {
         const neue = [];
         for (const p of liste.slice(pfeile)) { neue.push(treffer(p, zielJetzt())); trefferNr++; }
         offen.push(...neue.map((t) => ({ t: jetzt, treffer: t })));
-        if (neue.length) sagen(neue.map((t) => feldGesagt(t.feld)), true);
+        if (neue.length) { rundeAngesagt = false; sagen(neue.map((t) => feldGesagt(t.feld)), true); }
         if (d.status === 'takeout' && vomBoard?.status !== 'takeout') zuZiehen = liste.length;
       }
       vomBoard = d;
@@ -1939,7 +1943,7 @@ async function boardAbfragen() {
       if (offen.length < vorher) anzeigen();
       const neu = boardZustand(d, jetzt);
       boardZeigen(neu, ['warten', 'fehler'].includes(neu) ? `Autodarts meldet: ${d.event || d.status}` : `Steckt: ${liste.map((p) => p.segmentName).join(', ') || 'nichts'}`);
-      if (zuZiehen && !offen.length) { if (!einheit || wuerfe.length) sagen(rundeGesagt(wuerfe, zuZiehen, best)); zuZiehen = 0; } // erst, wenn auch der letzte Wurf fertig vermessen ist
+      if (zuZiehen && !offen.length) { if (!rundeAngesagt) sagen(rundeGesagt(wuerfe, zuZiehen, best)); rundeAngesagt = true; zuZiehen = 0; } // erst, wenn auch der letzte Wurf fertig vermessen ist
     } else boardZeigen('ohne', 'Die Bewegung wird gemessen, Treffer fehlen.');
     testPruefen();
   } catch (f) {
