@@ -653,7 +653,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.4</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.5</footer>
 
 <script src="wurf.js"></script>
 <script>
@@ -1004,7 +1004,7 @@ function testBeenden() {
   };
   if (liste.length < 6 && test.art !== 'warm') return alert('Für eine Auswertung braucht es mindestens 6 Würfe. Der Test läuft weiter.');
   const davor = einheit && liste.length ? rundeGesagt(liste, Math.min(3, liste.length), best) : [];
-  const tipp = testAuswerten(liste, best, person.oberarm).tipps[0]; // vor dem Ablegen, danach zählt dieser Test schon zum Bestbereich
+  const tipp = testAuswerten(liste, best, person.oberarm, wasZaehlt(meine())).tipps[0]; // vor dem Ablegen, danach zählt dieser Test schon zum Bestbereich
   wuerfe = []; // gehört jetzt zum Test, sonst würde neueSerie() sie doppelt sichern
   neueSerie();
   if (liste.length >= 3) ablegen(fertig); // abgekürztes Aufwärmen kann leer sein
@@ -1204,7 +1204,7 @@ function punkt(titel, text) {
 
 function ergebnisZeigen(t) {
   const davor = meine().filter((x) => x.datum < t.datum);
-  const e = testAuswerten(t.wuerfe, bestbereich(davor), t.oberarm);
+  const e = testAuswerten(t.wuerfe, bestbereich(davor), t.oberarm, wasZaehlt(meine()));
   const gleiche = davor.filter((x) => x.art === t.art && x.ziel === t.ziel).map((x) => testAuswerten(x.wuerfe));
   const v = gleiche.at(-1);
   // Bei vielen Tests kommt ein „Bestwert“ von allein, der übliche Bereich sagt mehr
@@ -1367,11 +1367,11 @@ function trefferbild(liste, e) {
 
 function zaehltZeigen() {
   const z = wasZaehlt(meine());
-  const ab = 200; // darunter gehen auch echte Zusammenhänge im Zufall unter
+  const ab = AB_PFEILE;
   const da = z.werte.filter((d) => d.r > 0).sort((a, b) => b.r - a.r);
   const nicht = z.werte.filter((d) => d.r <= 0).map((d) => d.name);
   $('zaehlt').replaceChildren(...(z.pfeile < ab ? [punkt(`Noch ${ab - z.pfeile} Pfeile mit Bewegung, dann steht hier, welche Armwerte bei dir mit den Treffern zusammenhängen.`)] : [
-    ...da.map((d) => punkt(`${d.name}: Weichst du von deinem Üblichen ab, landet der Pfeil eher weiter weg.`, `${d.tipp ?? 'Nur zur Ansicht, der Wert läuft über das Loslassen hinaus.'} Der Zusammenhang ist ${d.r < 0.2 ? 'schwach' : d.r < 0.4 ? 'mittel' : 'stark'}.`)),
+    ...da.map((d) => punkt(`${d.name}: Ändert sich dieser Wert, landen die Pfeile woanders.`, `${d.tipp ?? 'Nur zur Ansicht, der Wert läuft über das Loslassen hinaus.'} Der Zusammenhang ist ${d.r < 0.2 ? 'schwach' : d.r < 0.4 ? 'mittel' : 'stark'}.`)),
     punkt(da.length ? 'Bei den anderen Werten ist kein Zusammenhang zu sehen.' : 'Bei keinem Armwert ist ein Zusammenhang mit den Treffern zu sehen.', `${nicht.join(', ')}. Gerechnet aus ${z.pfeile} Pfeilen. Kleine Einflüsse zeigen sich erst mit mehr.`),
     ...(z.paare < 300 ? [] : [z.folge < -0.1 ? punkt('Nach einem Fehlwurf steuerst du zu stark dagegen.', 'Der nächste Pfeil landet dann auf der anderen Seite. Einfach wieder genauso aufs Ziel werfen.') : punkt('Nach einem Fehlwurf steuerst du nicht zu stark dagegen.', 'Gut so: einfach wieder aufs Ziel werfen.')]),
   ]));

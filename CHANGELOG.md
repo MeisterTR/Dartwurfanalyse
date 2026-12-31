@@ -4,6 +4,11 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.5 (31.12.2026)
+
+- Der Rat nach dem Test richtet sich nach deinen Treffern: Ab 200 Pfeilen nennt er nur noch Werte, mit denen deine Pfeile wandern, nicht mehr einfach den mit der größten Schwankung
+- „Was bei dir zählt“ erkennt auch, ob sich die Treffer seitlich oder in der Höhe mit einem Wert verschieben
+
 ## 1.0.4 (31.12.2026)
 
 - Boardsuche: Nach dem eigenen Netz werden auch die üblichen Heimnetze durchsucht, falls das Board in einem anderen hängt

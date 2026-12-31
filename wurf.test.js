@@ -188,6 +188,19 @@ for (const [name, aendern, muster] of faelle) {
   assert(gegen.folge < -0.1, 'Überkorrigieren ' + gegen.folge);
   assert.equal(wasZaehlt([]).pfeile, 0);
 }
+// Rat: zu dem, was die Treffer verschiebt, nicht zum größten Wackler
+{
+  const w = serie(21, (x, i) => { x.strecken = 165 + [-9, 0, 9][i % 3]; x.ausholzeit = 400 + [500, -500, 0][i % 3]; });
+  const was = (r, pfeile) => ({ pfeile, werte: WERTE.map((d) => ({ k: d.k, r: r[d.k] ?? 0 })) });
+  const rat = (z) => testAuswerten(w, undefined, 30, z).tipps.find((t) => /ungleichmäßig|verschiebt bei dir/.test(t.titel));
+  assert.match(rat().titel, /^Ausholdauer ist am ungleichmäßigsten/);
+  assert.match(rat(was({ strecken: 0.27 }, 300)).titel, /^Strecken schwankt .* verschiebt bei dir die Treffer/);
+  assert.equal(rat(was({}, 300)), undefined);
+  assert.match(rat(was({ strecken: 0.27 }, 63)).text, /ab 200 Pfeilen, bisher sind es 63/);
+  // Nur seitlich mitgewandert zählt auch
+  const seite = wasZaehlt(Array.from({ length: 16 }, () => ({ wuerfe: serie(21, (x) => { const z = normal(); x.strecken = 165 + 5 * z; x.dx = 40 + 10 * normal() + 10 * z; x.dy = 10 * normal(); }) })));
+  assert(seite.werte.find((d) => d.k === 'strecken').r > 0.4, JSON.stringify(seite.werte.map((d) => [d.k, d.r])));
+}
 // Einordnung und Bestbereich
 const knapp = testAuswerten([5, 10, 15, 20, 25, 30, 75].map((abstand) => ({ treffer: { feld: abstand > 70 ? 'M20' : 'S20', ziel: 'T20', dx: 0, dy: abstand, abstand } })));
 assert(knapp.imFeld === 6 && knapp.schlecht[0].feld === 'M20');

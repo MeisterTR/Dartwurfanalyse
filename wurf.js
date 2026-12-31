@@ -345,15 +345,24 @@ const genau = (t) => (t.ziel === 'Bull' ? t.abstand <= 6.4 : t.feld === t.ziel);
 
 // Was hängt bei dieser Person mit den Treffern zusammen? Über alle Serien, aber nur innerhalb jeder Serie verglichen,
 // sonst zählten Tagesform und Kamerastandort mit. Gefragt ist: Liegt der Pfeil weiter weg, wenn der Wert anders ist als üblich?
+const AB_PFEILE = 200; // darunter gehen auch echte Zusammenhänge im Zufall unter
 function wasZaehlt(tests) {
   const serien = tests.map((t) => t.wuerfe.filter((w) => w.treffer?.abstand != null)).filter((s) => s.length >= 8);
-  const werte = WERTE.map((d) => ({ ...d, r: zusammenhang(serien.flatMap((s) => {
-    const p = s.filter((w) => w[d.k] != null);
-    if (p.length < 8) return [];
-    const m = median(spalte(p, d.k));
-    const [a, b] = [rang(p.map((w) => Math.abs(w[d.k] - m))), rang(p.map((w) => w.treffer.abstand))];
-    return a.map((x, i) => [x / p.length, b[i] / p.length]);
-  })) }));
+  const werte = WERTE.map((d) => {
+    const je = serien.map((s) => s.filter((w) => w[d.k] != null)).filter((p) => p.length >= 8);
+    // Weicht der Wert vom Üblichen ab, liegt der Pfeil weiter weg
+    const weg = zusammenhang(je.flatMap((p) => {
+      const m = median(spalte(p, d.k));
+      const [a, b] = [rang(p.map((w) => Math.abs(w[d.k] - m))), rang(p.map((w) => w.treffer.abstand))];
+      return a.map((x, i) => [x / p.length, b[i] / p.length]);
+    }));
+    // Wandern die Treffer mit dem Wert mit, seitlich oder in der Höhe? Je Serie um die Mittelwerte, damit Ziel und Kamera nicht mitspielen
+    const mit = ['dx', 'dy'].map((k) => Math.abs(zusammenhang(je.flatMap((p) => {
+      const [m, h] = [mittel(spalte(p, d.k)), mittel(p.map((w) => w.treffer[k]))];
+      return p.map((w) => [w[d.k] - m, w.treffer[k] - h]);
+    }))));
+    return { ...d, r: Math.max(0, weg, ...mit) };
+  });
   // Gleicht jemand Fehlwürfe zu stark aus, landet der nächste Pfeil auf der anderen Seite (van Beers u. a. 2013: Anfänger −0,09, Experten 0,01)
   let [oben, unten, paare] = [0, 0, 0];
   for (const s of serien) for (const k of ['dx', 'dy']) {
@@ -479,7 +488,7 @@ function schwaeche(tests, ziel) {
   return { ziel: 'Runde', grund: 'Nichts sticht heraus, deshalb die Runde über alle Ziele.' };
 }
 
-function testAuswerten(wuerfe, best, oberarm = 30) {
+function testAuswerten(wuerfe, best, oberarm = 30, was) {
   const m = wuerfe.map((w, i) => ({ ...w, nr: i + 1 }));
   const h = m.filter((w) => w.treffer?.abstand != null);
   const e = { noten: m.map(() => null), pfeile: m.length, gewertet: h.length, ohneBewegung: m.filter((w) => w.ausholen == null).length, schlecht: [], tipps: [] };
@@ -492,9 +501,17 @@ function testAuswerten(wuerfe, best, oberarm = 30) {
     const b = best?.je?.[w.k];
     return [{ ...w, bereich: b, dort: b && v.filter((x) => lage(w, x, b) === 0).length / v.length, typisch: median(v), streuung: s, urteil: s <= w.richtwert ? 'konstant' : s <= 2 * w.richtwert ? 'schwankt' : 'schwankt stark' }];
   });
-  const wackler = e.konstanz.filter((k) => !k.nurZeigen).sort((a, b) => b.streuung / b.richtwert - a.streuung / a.richtwert)[0];
-  const wacklerTipp = wackler?.urteil !== 'konstant' && wackler && {
-    titel: `${wackler.name} ist am ungleichmäßigsten (± ${mitWert(wackler, wackler.streuung)}).`, text: wackler.tipp, ansage: wackler.tipp };
+  // Geraten wird zu dem, was bei dir die Treffer verschiebt, nicht zu dem, was am meisten wackelt.
+  // Das lässt sich erst ab vielen Pfeilen sagen, bis dahin zählt die Schwankung.
+  const genug = was?.pfeile >= AB_PFEILE;
+  const einfluss = (k) => (genug ? was.werte.find((d) => d.k === k.k).r : 1);
+  const wackler = e.konstanz.filter((k) => !k.nurZeigen && k.urteil !== 'konstant' && einfluss(k))
+    .sort((a, b) => (einfluss(b) * b.streuung) / b.richtwert - (einfluss(a) * a.streuung) / a.richtwert)[0];
+  const wacklerTipp = wackler && {
+    titel: genug ? `${wackler.name} schwankt (± ${mitWert(wackler, wackler.streuung)}), und das verschiebt bei dir die Treffer.`
+      : `${wackler.name} ist am ungleichmäßigsten (± ${mitWert(wackler, wackler.streuung)}).`,
+    text: genug || !was ? wackler.tipp : `${wackler.tipp} Ob das deine Treffer verschiebt, zeigt sich erst ab ${AB_PFEILE} Pfeilen, bisher sind es ${was.pfeile}.`,
+    ansage: wackler.tipp };
 
   if (h.length < 6) {
     if (wacklerTipp) e.tipps.push(wacklerTipp);
@@ -574,5 +591,5 @@ function testAuswerten(wuerfe, best, oberarm = 30) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP };
+  module.exports = { AB_PFEILE, schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP };
 }
