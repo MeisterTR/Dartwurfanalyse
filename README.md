@@ -25,6 +25,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/werbebild.jpg" width="100%" alt="Dartwurfanalyse auf Laptop, Tablet und Handy in einem Dartraum">
+</p>
+
+<p align="center">
   <img src="docs/auswertung.png" width="100%" alt="Auswertung eines Tests mit Tipps, Armbewegung und Trefferbild">
 </p>
 
@@ -110,6 +114,6 @@ Die Dartwurfanalyse ist kostenlos und bleibt es. Wenn sie dir beim Training hilf
 - Bewegungserkennung: [MediaPipe](https://github.com/google-ai-edge/mediapipe) und das Pose-Modell von Google, Apache 2.0
 - Ansagen: erzeugt mit [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) mit eigens entworfenen Stimmen, keine echten Personen
 
-<sub>Die Bilder zeigen echte Wurfdaten unter dem Testnamen „Anna“, ohne Kamerabild.</sub>
+<sub>Die Bilder zeigen echte Wurfdaten unter dem Testnamen „Anna“, ohne echtes Kamerabild. Das Werbebild ist gerendert, die Figur darin ist gezeichnet.</sub>
 
 <sub>© 2026 Tobias Rensen (MeisterTR)</sub>
