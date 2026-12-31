@@ -1,6 +1,7 @@
 #!/bin/sh
 # Baut Dartwurf_<Version>.apk ohne Gradle. Aufruf in Git Bash: sh bauen.sh [zielordner]
 # Die Version steht nur an einer Stelle: unten auf der Seite in index.html
+# Mit DEBUG=1 davor lässt sich die App am PC über USB untersuchen (chrome://inspect), zum Weitergeben ohne bauen.
 # Braucht Android SDK (build-tools, platforms) und das JDK aus Android Studio.
 set -e
 unset MSYS_NO_PATHCONV   # die Pfade unten müssen für die Windows-Programme umgeschrieben werden
@@ -19,7 +20,7 @@ mkdir -p "$T/assets" "$T/classes"
 cp -r "$WEB/index.html" "$WEB/wurf.js" "$WEB/logo.svg" "$WEB/stimme" "$T/assets/"
 "$BT/aapt2" compile --dir "$HIER/res" -o "$T/res.zip"
 "$BT/aapt2" link -o "$T/roh.apk" -I "$JAR" --manifest "$HIER/AndroidManifest.xml" "$T/res.zip" \
-  --min-sdk-version 30 --target-sdk-version 34 --debug-mode \
+  --min-sdk-version 30 --target-sdk-version 34 ${DEBUG:+--debug-mode} \
   --replace-version --version-name "$V" --version-code $((V1 * 10000 + V2 * 100 + V3))
 "$J/javac" -encoding utf-8 --release 11 -classpath "$JAR" -d "$T/classes" "$HIER/MainActivity.java"
 "$BT/d8.bat" --lib "$JAR" --min-api 30 --output "$T" $(find "$T/classes" -name '*.class')
