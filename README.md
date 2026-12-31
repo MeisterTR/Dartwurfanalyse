@@ -28,16 +28,6 @@
   <img src="docs/werbebild.jpg" width="100%" alt="Dartwurfanalyse auf Laptop, Tablet und Handy in einem Dartraum">
 </p>
 
-<p align="center">
-  <img src="docs/auswertung.png" width="100%" alt="Auswertung eines Tests mit Tipps, Armbewegung und Trefferbild">
-</p>
-
-<p align="center">
-  <img src="docs/handy-werfen.png" width="260" alt="Handyansicht zum Werfen mit Ziel, Test und Startknopf">
-  &nbsp;
-  <img src="docs/handy-auswertung.png" width="260" alt="Handyansicht der Auswertung">
-</p>
-
 > [!NOTE]
 > Inoffizielles Projekt, keine Verbindung zu Autodarts oder Winmau.
 
@@ -114,6 +104,6 @@ Die Dartwurfanalyse ist kostenlos und bleibt es. Wenn sie dir beim Training hilf
 - Bewegungserkennung: [MediaPipe](https://github.com/google-ai-edge/mediapipe) und das Pose-Modell von Google, Apache 2.0
 - Ansagen: erzeugt mit [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) mit eigens entworfenen Stimmen, keine echten Personen
 
-<sub>Die Bilder zeigen echte Wurfdaten unter dem Testnamen „Anna“, ohne echtes Kamerabild. Das Werbebild ist gerendert, die Figur darin ist gezeichnet.</sub>
+<sub>Das Bild ist gerendert und zeigt echte Wurfdaten unter dem Testnamen „Anna“. Die Figur im Kamerabild ist gezeichnet.</sub>
 
 <sub>© 2026 Tobias Rensen (MeisterTR)</sub>
