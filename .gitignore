@@ -66,6 +66,8 @@ stimme/mann/zweiter-pfeil-zu-wenig-ausgeholt.mp3
 
 # Gebautes und Lokales
 *.apk
+*.exe
+*.dll
 *.idsig
 *.keystore
 *.jks

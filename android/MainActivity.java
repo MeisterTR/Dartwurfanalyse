@@ -48,7 +48,12 @@ public class MainActivity extends Activity {
         }
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-        return !"localhost".equals(r.getUrl().getHost());
+        Uri u = r.getUrl();
+        if ("localhost".equals(u.getHost())) return false;
+        // Nur die eigene GitHub-Seite (Fehler melden) darf hinaus, und nur nach einem Tippen
+        if (r.hasGesture() && "https".equals(u.getScheme()) && "github.com".equals(u.getHost()) && u.getPath().startsWith("/MeisterTR/Dartwurfanalyse/"))
+          try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (android.content.ActivityNotFoundException e) { }
+        return true;
       }
     });
     web.setWebChromeClient(new WebChromeClient() {

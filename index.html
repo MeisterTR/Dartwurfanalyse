@@ -64,6 +64,12 @@
   #fuss { margin-top: var(--a5); color: var(--leise); font-size: var(--s1); text-align: center; }
   /* Am PC fest am unteren Rand. In den Einstellungen (Handy, App) läuft er mit */
   body > #fuss { position: fixed; inset: auto 0 0 0; z-index: 5; margin: 0; padding: var(--a2); background: var(--bg); border-top: 1px solid var(--linie-fein); }
+  /* Hinweis nach einem Programmfehler, liegt über dem Fuß und am Handy über der Navigation */
+  #panne { position: fixed; z-index: 6; left: 50%; bottom: 56px; translate: -50%; display: flex; align-items: center; gap: var(--a3); width: max-content; max-width: calc(100% - 2 * var(--a3)); padding: var(--a2) var(--a3); border: 1px solid var(--schlecht); border-radius: var(--r2); background: var(--flaeche); box-shadow: 0 4px 24px rgb(0 0 0 / .5); }
+  #melden { width: min(40rem, calc(100% - 2 * var(--a3))); max-height: calc(100dvh - 2 * var(--a3)); padding: var(--a5); border: 1px solid var(--linie); border-radius: var(--r2); background: var(--bg); color: var(--text); }
+  #melden::backdrop { background: rgb(0 0 0 / .65); }
+  #melden form { display: grid; gap: var(--a4); }
+  #meldentext { width: 100%; padding: var(--a2) var(--a3); border: 1px solid var(--rand); border-radius: var(--r1); background: var(--flaeche); color: var(--text); font: var(--s1)/1.4 Consolas, monospace; resize: vertical; }
   .gut { color: var(--gut); }
   .schlecht { color: var(--schlecht); }
 
@@ -447,6 +453,8 @@
     #seite-einstellungen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a3); padding: 0; }
     #seite-einstellungen[hidden] { display: none; }
     .einstellung { margin: 0; gap: var(--a3); }
+    #panne { bottom: calc(76px + env(safe-area-inset-bottom)); }
+    #melden { padding: var(--a4); }
     .einstellung h2 { padding: 0; border: 0; }
     .mehr { display: grid; gap: var(--a3); }
     #protokoll { background: var(--schlecht-grund); border: 0; color: #fff; font-size: var(--s2); }
@@ -620,6 +628,11 @@
   <p class="hinweis" id="ordnerstand" role="status"></p>
   <label>Sicherung oder Tagesdateien einlesen <input id="einlesen" type="file" accept=".json,application/json" multiple></label>
 </section>
+<section class="einstellung falt">
+  <h2>Hilfe</h2>
+  <div class="leiste"><button id="fehlermelden">Fehler melden</button></div>
+  <p class="hinweis">Bereitet einen Eintrag auf GitHub vor, mit einem Protokoll der letzten Ereignisse. Vorher siehst du alles, was mitgeht.</p>
+</section>
 </div>
 <!-- laeuft = Test läuft, dann verschwinden Ziel- und Testauswahl -->
 <div id="seite-werfen">
@@ -688,13 +701,46 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.13</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.14</footer>
+<div id="panne" role="alert" hidden><p>Da ging etwas schief.</p><button id="pannemelden">Fehler melden</button><button id="panneweg" aria-label="Hinweis schließen">✕</button></div>
+<dialog id="melden" aria-labelledby="meldentitel">
+  <form method="dialog">
+    <h2 id="meldentitel">Fehler melden</h2>
+    <label>Was ist passiert? <input id="meldenwas" maxlength="120" required autocomplete="off" placeholder="z. B. Kamera bleibt schwarz"></label>
+    <label>Protokoll, das mitgeht <textarea id="meldentext" rows="9" spellcheck="false"></textarea></label>
+    <p class="hinweis">Öffnet GitHub mit einem fertigen Eintrag, absenden musst du ihn dort selbst. Du brauchst dafür ein GitHub-Konto. <b>Der Eintrag ist öffentlich.</b> Würfe und Bilder sind nicht dabei, Namen und Adressen werden entfernt. Schau trotzdem kurz drüber, du kannst alles ändern.</p>
+    <div class="leiste"><button class="haupt">Weiter zu GitHub</button><button id="meldenzu" type="button">Abbrechen</button></div>
+  </form>
+</dialog>
 
+<script>
+// ---- Fehlerprotokoll ---- Die letzten Ereignisse, nur in diesem Fenster. Sie verlassen es erst, wenn jemand das Issue auf GitHub selbst absendet.
+const logbuch = [];
+const abgelehnt = new Set(); // schon weggeklickte Fehler nicht noch einmal zeigen
+function loggen(text) {
+  text = String(text).slice(0, 1500);
+  const letzte = logbuch.at(-1);
+  if (letzte?.text === text) letzte.mal++; else logbuch.push({ zeit: new Date(), text, mal: 1 });
+  if (logbuch.length > 80) logbuch.shift();
+}
+// Ein Fehler im Programm, nicht in der Bedienung: ins Protokoll und das Melden anbieten
+function panne(f) {
+  const text = 'FEHLER ' + (f?.stack ?? f?.message ?? f);
+  console.error(f);
+  loggen(text);
+  if (!abgelehnt.has(text)) document.getElementById('panne').hidden = false;
+}
+addEventListener('error', (e) => { if (e.message || e.target?.src) panne(e.error ?? e.message ?? 'nicht geladen: ' + e.target.src); }, true);
+addEventListener('unhandledrejection', (e) => panne(e.reason));
+</script>
 <script src="wurf.js"></script>
 <script>
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
 const MODELL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 const SICHTBAR = 0.5; // darunter gilt ein Punkt als verdeckt
+
+const ANDROID = /Android/i.test(navigator.userAgent);
+// window.App gibt es in der Android-App und im Windows-Programm, siehe android/ und windows/
 
 const $ = (id) => document.getElementById(id);
 // Nur bei Änderung schreiben, sonst liest ein Vorleseprogramm dasselbe alle 300 ms vor
@@ -719,7 +765,7 @@ let fotos = new Map(); // Wurf -> Standbild, nur während eines Tests
 let zustand = 'ohne'; // siehe ZUSTAND
 let kameraFehler = ''; // warum die Webcam nicht ging, leer = kein Fehler
 const KAMERAFEHLER = {
-  NotAllowedError: 'Die Webcam ist gesperrt. In der Adresszeile erlauben und neu starten.',
+  NotAllowedError: window.App ? 'Die Kamera ist gesperrt. In den Einstellungen des Geräts erlauben und neu starten.' : 'Die Webcam ist gesperrt. In der Adresszeile erlauben und neu starten.',
   NotFoundError: 'Keine Webcam gefunden. Anschließen und neu starten.',
   NotReadableError: 'Die Webcam wird gerade von einem anderen Programm benutzt. Dort beenden und neu starten.',
   OverconstrainedError: 'Diese Webcam gibt es nicht mehr. In den Einstellungen eine andere wählen.',
@@ -817,8 +863,8 @@ $('gehoert').onchange = () => {
 // die Überschriften der .falt-Abschnitte werden zu Klappknöpfen. Am PC (und quer gehalten) alles wie im HTML
 const handy = matchMedia('(max-width: 560px)');
 (handy.onchange = () => {
-  // Am Handy und in der App steht der Fuß in den Einstellungen, am PC unter jeder Seite
-  if (handy.matches || window.App) $('seite-einstellungen').append($('fuss')); else document.body.append($('fuss'));
+  // Am Handy und in der Android-App steht der Fuß in den Einstellungen, am PC unter jeder Seite
+  if (handy.matches || (window.App && ANDROID)) $('seite-einstellungen').append($('fuss')); else document.body.append($('fuss'));
   const wahl = $('person').parentElement;
   const teil = $('personwer').closest('section');
   if (handy.matches) {
@@ -980,6 +1026,7 @@ function ansage() {
 async function testStarten() {
   if (!video.srcObject) await starten();
   if (!video.srcObject) return; // Kamera ging nicht an, der Grund steht im Status
+  loggen(`Test gestartet: ${$('art').value}, ${$('ziel').value}`);
   neueSerie();
   const art = $('art').value;
   if (art === 'einheit') {
@@ -1031,6 +1078,7 @@ function testPruefen() {
 }
 
 function testBeenden() {
+  loggen(`Test beendet nach ${geworfen()} Pfeilen`);
   // Bewegungen ohne Treffer sind Fehlwürfe der Erkennung (Trinken, Winken), Pfeile zählt Autodarts
   const liste = test.mitBoard ? wuerfe.filter((w) => w.treffer) : wuerfe;
   // Als Hintergrund dient das Standbild des besten Wurfs
@@ -1131,7 +1179,7 @@ function speichern(geaendert = [], weg) {
     const alt = tests.filter((t) => t.foto).slice(0, -100);
     if (alt.length) await lager('tests', 'readwrite', (l) => alt.forEach((t) => { delete t.foto; l.put(t); }));
     await protokollieren(tage);
-  }).catch(() => alert('Die Würfe konnten nicht gespeichert werden. Bitte „Alles als Datei sichern“ benutzen.')));
+  }).catch((f) => { panne(f); alert('Die Würfe konnten nicht gespeichert werden. Bitte „Alles als Datei sichern“ benutzen.'); }));
 }
 
 async function laden() {
@@ -1151,7 +1199,7 @@ async function laden() {
 let ordner = null;
 const RECHT = { mode: 'readwrite' };
 
-// In der Android-App gibt es einen festen Ordner, dort muss nichts gewählt werden
+// In App und Windows-Programm gibt es einen festen Ordner, dort muss nichts gewählt werden
 const appOrdner = window.App && {
   name: 'Dokumente/Dartwurfanalyse',
   queryPermission: async () => 'granted',
@@ -1186,7 +1234,8 @@ async function protokollieren(daten) {
       await datei.close();
     }
     protokollStand('ok');
-  } catch {
+  } catch (f) {
+    loggen('Protokollordner: ' + f);
     protokollStand('fehler');
   }
 }
@@ -1674,7 +1723,7 @@ async function helferLaden() {
       drei.push({ ...a, t, fertig });
       if (drei.length < 3) return;
       try { drei[1].fertig(drei[1].foto, glaetten(...drei)); } finally { drei.shift().foto.close(); }
-    }).catch(console.error);
+    }).catch(panne);
   };
   return { verteilen(foto, t, fertig) { wartet?.foto.close(); wartet = { foto, t, fertig }; weiter(); } };
 }
@@ -1682,7 +1731,7 @@ async function helferLaden() {
 async function modellLaden() {
   if (modell) return;
   $('status').textContent = 'Bewegungserkennung wird vorbereitet, beim ersten Mal bis zu einer halben Minute …';
-  if (/Android/i.test(navigator.userAgent)) { modell = await (helfer ??= helferLaden().catch((f) => { helfer = null; throw f; })); return; }
+  if (ANDROID) { modell = await (helfer ??= helferLaden().catch((f) => { helfer = null; throw f; })); return; }
   const { FilesetResolver, PoseLandmarker } = await import(MP + '/vision_bundle.mjs');
   const wasm = await FilesetResolver.forVisionTasks(MP + '/wasm');
   const neu = await PoseLandmarker.createFromOptions(wasm, {
@@ -1746,12 +1795,14 @@ async function starten(datei) {
     await video.play();
     video.playbackRate = datei ? 0.25 : 1; // langsam abspielen, damit kein Bild ausfällt
     video.requestVideoFrameCallback((n, m) => bild(n, m, meiner));
+    loggen(`${datei ? 'Video' : 'Kamera'} läuft, ${video.videoWidth} × ${video.videoHeight}`);
   } catch (f) {
     if (meiner !== lauf) return;
     anhalten();
     kameraFehler = KAMERAFEHLER[f.name] ?? (modell ? 'Fehler: ' + f.message : 'Die Bewegungserkennung ließ sich nicht laden. Ist der Laptop mit dem Internet verbunden?');
     $('status').textContent = kameraFehler;
     ansage();
+    if (KAMERAFEHLER[f.name] || !navigator.onLine) loggen(`Kamera: ${f.name}, ${kameraFehler}`); else panne(f); // gesperrt, belegt oder offline ist kein Programmfehler
   }
 }
 
@@ -1931,6 +1982,7 @@ const HINWEIS = {
   weg: ['Autodarts antwortet nicht', 'Dart-Rechner an? Adresse noch richtig?'],
 };
 function boardZeigen(neu, text) {
+  if (neu !== zustand) loggen('Autodarts: ' + neu);
   if (BOARD && neu !== zustand && !suche) {
     if (neu === 'verbinden') melden('Verbinde …');
     else melden(boardDa ? 'Verbunden.' : 'Autodarts antwortet nicht.', boardDa ? 'gut' : 'schlecht');
@@ -2000,7 +2052,7 @@ async function boardAbfragen() {
     } else boardZeigen('ohne', 'Die Bewegung wird gemessen, Treffer fehlen.');
     testPruefen();
   } catch (f) {
-    if (!f.netz && f.name !== 'TimeoutError') console.error(f); // eigener Fehler, kein Netzproblem
+    if (!f.netz && f.name !== 'TimeoutError') panne(f); // eigener Fehler, kein Netzproblem
     boardDa = false;
     ziehtSeit = null;
     boardZeigen('weg', 'Keine Antwort vom Dart-Rechner');
@@ -2173,6 +2225,33 @@ $('einlesen').onchange = async (ev) => {
   ev.target.value = '';
 };
 addEventListener('pagehide', serieSichern);
+
+// ---- Fehler melden ---- Neueste Zeile oben, zu Langes fällt am Ende weg
+function protokollText() {
+  let board = ''; // auch ein Rechnername gehört nicht ins Netz
+  try { board = new URL(BOARD).hostname; } catch {}
+  const privat = [...personen.map((p) => p.name), board];
+  return [
+    `Version ${$('fuss').textContent.match(/Version (\S+)/)[1]}, ${!window.App ? 'Browser' : ANDROID ? 'Android-App' : 'Windows-Programm'}${navigator.onLine ? '' : ', offline'}`,
+    navigator.userAgent,
+    `Fenster ${innerWidth} × ${innerHeight}, Seite ${seite()}, Autodarts ${zustand}, Kamera ${video.srcObject ? 'an, ' + ($('bildrate').textContent || 'ohne Bildrate') : 'aus'}`,
+    '',
+    ...logbuch.toReversed().map(({ zeit, text, mal }) => `${zeit.toLocaleTimeString('de-DE')} ${saeubern(text, privat).slice(0, 400).replace(/\s*\n\s*/g, ' | ')}${mal > 1 ? ` (${mal}-mal)` : ''}`),
+  ].join('\n');
+}
+function meldenOeffnen() {
+  $('meldentext').value = issueAdresse('x'.repeat(120), protokollText()).text; // schon gekürzt, damit nur dasteht, was auch mitgeht
+  $('melden').showModal();
+}
+$('fehlermelden').onclick = $('pannemelden').onclick = meldenOeffnen;
+$('meldenzu').onclick = () => $('melden').close();
+$('melden').querySelector('form').onsubmit = () => {
+  Object.assign(document.createElement('a'), { href: issueAdresse($('meldenwas').value, $('meldentext').value).url, target: '_blank', rel: 'noopener noreferrer' }).click();
+  $('meldenwas').value = '';
+  $('panneweg').onclick();
+};
+$('panneweg').onclick = () => { $('panne').hidden = true; for (const l of logbuch) abgelehnt.add(l.text); };
+addEventListener('hashchange', () => $('melden').close()); // Zurück-Taste am Handy
 $('datei').onchange = (e) => { if (e.target.files[0]) { location.hash = '#werfen'; starten(e.target.files[0]); } };
 $('kamera').onchange = () => video.srcObject && starten();
 scheibeBauen();
@@ -2193,7 +2272,7 @@ laden().then(async () => {
     }
   }
   await allesProtokollieren();
-}).catch((f) => alert('Die gespeicherten Würfe ließen sich nicht laden: ' + f.message));
+}).catch((f) => { panne(f); alert('Die gespeicherten Würfe ließen sich nicht laden: ' + f.message); });
 boardAbfragen();
 </script>
 </body>

@@ -597,6 +597,32 @@ function testAuswerten(wuerfe, best, oberarm = 30, was) {
   return e;
 }
 
+// ---- Fehler melden ---- Das Issue ist öffentlich. Deshalb raus: Namen, Netzadressen und Ordner (darin steckt oft der Windows-Name)
+function saeubern(text, privat = []) {
+  let s = String(text)
+    .replace(/\b[a-z][a-z+.-]*:\/\/[^\s)"'“]*\//gi, '').replace(/\b[a-z][a-z+.-]*:\/\/[^\s)"'“]+/gi, '[Adresse]')
+    .replace(/\b[a-z]:\\(?:[^\n"'“\\]*\\)*/gi, '').replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?/g, '[Adresse]');
+  // Auch einzelne Teile eines Namens, die langen zuerst
+  const worte = privat.flatMap((p) => [p, ...String(p).split(/\s+/)]).filter((w) => w?.length > 1).sort((a, b) => b.length - a.length);
+  for (const w of worte) s = s.replace(new RegExp(`(?<![\\p{L}\\d])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'giu'), '[privat]');
+  return s;
+}
+
+// GitHub nimmt nur kurze Adressen an. Wer nicht angemeldet ist, läuft über die Anmeldeseite, dort ist alles doppelt verschlüsselt:
+// 5600 Zeichen gingen, 7000 nicht (31.12.2026). Zu Langes fällt hinten weg, dort stehen die ältesten Zeilen.
+const ISSUE = 'https://github.com/MeisterTR/Dartwurfanalyse/issues/new';
+function issueAdresse(was, text) {
+  const ganz = (s) => String(s).replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');
+  const titel = ganz(was).trim().slice(0, 120) || 'Fehler';
+  const zeilen = ganz(text).replaceAll('```', "'''").trimEnd().split('\n');
+  for (;;) {
+    const url = `${ISSUE}?title=${encodeURIComponent(titel)}&body=${encodeURIComponent(`**Was ist passiert?**\n${titel}\n\n**Protokoll**\n\`\`\`text\n${zeilen.join('\n')}\n\`\`\`\n`)}`;
+    if (encodeURIComponent(url).length <= 5600 || !zeilen.length) return { url, text: zeilen.join('\n') };
+    if (zeilen.length > 1) zeilen.pop(); else zeilen[0] = ganz(zeilen[0].slice(0, -50));
+    if (zeilen.length === 1 && !zeilen[0]) zeilen.pop();
+  }
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { AB_PFEILE, schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, zuGestreckt, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP };
+  module.exports = { AB_PFEILE, schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, zuGestreckt, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP, saeubern, issueAdresse };
 }

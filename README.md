@@ -91,6 +91,8 @@ flowchart LR
 
 Nach einem Test speichert die Seite ein Standbild, auf dem du zu sehen bist. Es bleibt im Browser und steckt in der Datei von „Alles als Datei sichern“. Gib diese Datei nicht weiter, wenn du das nicht willst.
 
+**Fehler melden** (Einstellungen → Hilfe) öffnet einen vorbereiteten, öffentlichen Eintrag auf GitHub. Darin stehen Version, Gerät und die letzten Ereignisse, keine Würfe und keine Bilder. Namen und Netzadressen werden entfernt, und abgeschickt wird erst, wenn du es dort selbst tust.
+
 ## Kaffee ausgeben
 
 Die Dartwurfanalyse ist kostenlos und bleibt es. Wenn sie dir beim Training hilft, freue ich mich über einen Kaffee:
@@ -102,6 +104,7 @@ Die Dartwurfanalyse ist kostenlos und bleibt es. Wenn sie dir beim Training hilf
 [GPL-3.0](LICENSE): Du darfst das Programm nutzen, ändern und weitergeben. Gibst du eine Fassung weiter, muss ihr Quellcode unter derselben Lizenz offen sein.
 
 - Bewegungserkennung: [MediaPipe](https://github.com/google-ai-edge/mediapipe) und das Pose-Modell von Google, Apache 2.0
+- Fenster des Windows-Programms: [WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) von Microsoft, © Microsoft Corporation
 - Ansagen: erzeugt mit [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) mit eigens entworfenen Stimmen, keine echten Personen
 
 <sub>Das Bild ist gerendert und zeigt echte Wurfdaten unter dem Testnamen „Anna“. Die Figur im Kamerabild ist gezeichnet.</sub>

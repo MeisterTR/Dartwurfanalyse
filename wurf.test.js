@@ -1,7 +1,7 @@
 // node wurf.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
-const { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, winkel, glaetten, Wurferkenner, treffer, zuordnen, zielpunkt, testAuswerten, bestbereich, lage, WERTE, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, gutGeworfen, zuGestreckt, alleAnsagen, tondatei } = require('./wurf.js');
+const { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, winkel, glaetten, Wurferkenner, treffer, zuordnen, zielpunkt, testAuswerten, bestbereich, lage, WERTE, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, gutGeworfen, zuGestreckt, alleAnsagen, tondatei, saeubern, issueAdresse } = require('./wurf.js');
 
 // Zufall mit festem Startwert, damit der Test immer gleich läuft
 let saat = 7;
@@ -358,6 +358,22 @@ for (const [von, erwartet] of [[118, 0], [50, 1]]) {
   let n = 0;
   for (let t = 0; t < 3000; t += 33) if (e.push(t, ...Object.values(arm(t < 1000 ? von : Math.min(178, von + (t - 1000) * 0.6), 0, 0)))) n++;
   assert.equal(n, erwartet, 'Heben aus ' + von);
+}
+
+// Fehler melden: nichts Privates, und die Adresse bleibt kurz genug für GitHub
+{
+  const roh = 'TypeError: x bei Max Mustermann, max und Maxim | at f (file:///C:/Users/geheim/Dart/index.html:12:3) http://192.168.1.5:3180/api/state http://dart-pc:3180 10.0.0.7:80 C:\\Users\\geheim\\a.json tasks-vision@1.5.0';
+  const s = saeubern(roh, ['Max Mustermann', 'dart-pc', '']);
+  assert(!/geheim|mustermann|dart-pc|192\.|10\.0|\bmax\b/i.test(s), s);
+  assert(s.includes('index.html:12:3') && s.includes('Maxim') && s.includes('1.5.0'), s);
+  assert.equal(saeubern('a+b (c)', ['a+b', '(c)']), '[privat] [privat]');
+  const kurz = issueAdresse('Kamera & Bild', 'eins\n```\nzwei');
+  const p = new URL(kurz.url).searchParams;
+  assert(p.get('title') === 'Kamera & Bild' && p.get('body').includes("eins\n'''\nzwei") && kurz.url.startsWith('https://github.com/MeisterTR/Dartwurfanalyse/issues/new?'));
+  for (const text of [Array.from({ length: 90 }, (_, i) => `${i} Fehler ü × 🎯`).join('\n'), 'ü'.repeat(9000), '🎯'.repeat(4000)]) {
+    const { url, text: rest } = issueAdresse('🎯'.repeat(80), text);
+    assert(encodeURIComponent(url).length <= 5600 && rest && text.startsWith(rest), 'zu lang oder nicht hinten gekürzt');
+  }
 }
 
 console.log('alles ok');

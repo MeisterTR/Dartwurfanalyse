@@ -4,6 +4,11 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.14 (31.12.2026)
+
+- „Fehler melden“: Bei einem Programmfehler erscheint ein Hinweis, sonst steht der Knopf unter Einstellungen → Hilfe. Er bereitet einen Eintrag auf GitHub mit Protokoll vor. Du siehst vorher alles, was mitgeht, und sendest selbst ab
+- Programm für Windows: eine einzelne EXE mit eigenem Fenster, ohne Python und ohne Installation (`windows/bauen.sh`)
+
 ## 1.0.13 (31.12.2026)
 
 - Männerstimme: kurzes „Pfeile ziehen“ statt des langen Satzes
