@@ -4,6 +4,20 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.10 (31.12.2026)
+
+- Tablet und PC: Die Dartscheibe sitzt mittig unter dem Kamerabild
+
+## 1.0.9 (31.12.2026)
+
+- „Kamera stoppen“ und Meldungen zur Kamera liegen im Kamerabild, die Dartscheibe bleibt beim Starten an ihrem Platz
+- Startbild: „Zum Starten der Kamera tippen“
+
+## 1.0.8 (31.12.2026)
+
+- Ist die Kamera aus, steht dort ein Startbild mit Logo. Antippen startet sie
+- Der Hinweis zum Aufstellen erscheint beim Start 30 Sekunden lang im Kamerabild
+
 ## 1.0.7 (31.12.2026)
 
 - Geführte Einheit: „Pfeile ziehen“ und die Hinweise kommen nach einem Teilstück nur noch einmal

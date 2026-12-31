@@ -118,6 +118,12 @@
   main { display: grid; gap: var(--a4) var(--a5); grid-template: auto 1fr auto / minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
   .tafel { background: var(--flaeche); border-radius: var(--r2); overflow: hidden; }
   .aufnahme { grid-area: 1 / 2 / 3 / 3; }
+  /* Zwei Spalten: die Scheibe sitzt mittig zwischen Kamerabild und unterem Rand (73px Kopfzeile, 40px Fußzeile im Browser) */
+  @media (min-width: 1101px) {
+    .aufnahme { display: flex; flex-direction: column; min-height: calc(100dvh - 73px); }
+    body:has(> #fuss) .aufnahme { min-height: calc(100dvh - 113px); }
+    .aufnahme > .scheibe { margin-block: auto; }
+  }
 
   /* Zustand: ohne Klasse neutral, .bereit grün, .gestoert rot und laut */
   #test { display: flex; align-items: center; gap: var(--a3); min-height: 64px; padding: var(--a2) var(--a5); background: var(--linie); font: 600 var(--s5)/1.1 var(--schrift-anzeige); }
@@ -186,6 +192,26 @@
   #status.fehler { color: var(--schlecht); font-size: var(--s2); font-weight: 600; }
   .kamerazeile { flex-wrap: nowrap; }
   .kamerazeile button { flex: none; }
+  .kamerazeile:has(#status:empty):has(#start[hidden]) { display: none; }
+  /* Meldung und Stoppen liegen im Bild: die Scheibe darunter bleibt an ihrem Platz */
+  .bild .kamerazeile { position: absolute; left: var(--a3); right: var(--a3); bottom: var(--a3); margin: 0; align-items: flex-end; pointer-events: none; }
+  .bild .kamerazeile button { pointer-events: auto; background: rgb(15 18 20 / .8); color: #fff; }
+  #status:not(:empty) { padding: var(--a1) var(--a3); border-radius: var(--r1); background: rgb(15 18 20 / .85); }
+  .bild:has(#status:not(:empty)) #startbild { padding-bottom: 4rem; }
+  .bild:has(#status:not(:empty)) #startbild img { display: none; }
+
+  /* Startbild statt Video, solange die Kamera aus ist */
+  #startbild { position: absolute; inset: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--a2); padding: var(--a3); border: 0; border-radius: inherit; color: var(--text); cursor: pointer;
+    background: repeating-radial-gradient(circle at 50% 50%, transparent 0 46px, rgb(255 184 77 / .07) 46px 48px), radial-gradient(circle at 50% 50%, #2a3137, #14171a 75%); }
+  #startbild img { width: clamp(48px, 8vh, 112px); height: auto; filter: drop-shadow(0 6px 18px rgb(0 0 0 / .5)); }
+  #startbild .name { font: 600 clamp(1.75rem, 4.5vh, 3rem)/1 var(--schrift-anzeige); }
+  #startbild .name span { color: var(--akzent); }
+  #startbild .los { padding: var(--a2) var(--a4); border-radius: 99px; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+  #startbild:hover .los { filter: brightness(1.1); }
+  .film #startbild { display: none; }
+  /* Hinweis zum Aufstellen, die ersten 30 Sekunden im Kamerabild */
+  #tipp { position: absolute; left: var(--a3); right: var(--a3); bottom: calc(var(--a3) + 56px); padding: var(--a3) var(--a4); border: 1px solid var(--akzent); border-radius: var(--r2); background: rgb(15 18 20 / .88); color: #fff; text-align: center; line-height: 1.4; }
+  #tipp[hidden] { display: none; }
   .scheibe h2 { font: 400 var(--s1)/1.4 var(--schrift); color: var(--leise); margin: 0; }
   .scheibe:not(.bereit, .gestoert) h2 { display: none; }   /* dort steht schon „Ohne Autodarts“ */
   .knoepfe { display: grid; gap: var(--a2); margin-top: var(--a4); }
@@ -373,10 +399,7 @@
     .werwirft span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .werwirft u { color: var(--leise); font-size: var(--s1); }
     .aufnahme { gap: 0; }
-    #seite-werfen:not(.film) .bild { display: none; }   /* Kamera aus: kein schwarzes Loch, nur Hinweis und Knopf */
-    .bild { border-radius: var(--r2) var(--r2) 0 0; }
-    .kamerazeile { margin: 0 0 var(--a3); padding: var(--a3) var(--a4); background: var(--flaeche); border-radius: var(--r2); }
-    .film .kamerazeile { border-radius: 0 0 var(--r2) var(--r2); }
+    .bild { margin-bottom: var(--a3); }
     .scheibe { gap: var(--a3); padding-block: var(--a1) var(--a3); }
     .scheibe > .falt { padding: 0 !important; }
     .scheibe h2 { font: 600 1.125rem/1.25 var(--schrift-anzeige); color: var(--text); }
@@ -617,8 +640,10 @@
     </div>
   </section>
   <section class="aufnahme" aria-label="Kamera und Scheibe">
-    <div class="bild"><video id="video" playsinline muted></video><canvas id="malen"></canvas><p id="arminfo" class="chip"></p><p id="bildrate" class="chip"></p></div>
-    <div class="kamerazeile"><div><p id="status" role="status">Laptop seitlich zum Wurfarm auf Schulterhöhe stellen, 2 bis 3 m entfernt. Dann die Kamera starten.</p></div><button id="start">Kamera starten</button></div>
+    <div class="bild"><video id="video" playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAAAAACw="></video><canvas id="malen"></canvas><p id="arminfo" class="chip"></p><p id="bildrate" class="chip"></p>
+      <button id="startbild" type="button" aria-label="Kamera starten"><img src="logo.svg" alt="" width="96" height="96"><span class="name">Dartwurf<span>analyse</span></span><span class="los" id="startlos">Zum Starten der Kamera tippen</span></button>
+      <button id="tipp" type="button" hidden></button>
+      <div class="kamerazeile"><div><p id="status" role="status"></p></div><button id="start" hidden>Kamera stoppen</button></div></div>
     <div id="scheibenfeld" class="scheibe">
       <svg id="scheibe" viewBox="-226 -226 452 452" role="img"></svg>
       <div class="falt">
@@ -653,7 +678,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.7</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.10</footer>
 
 <script src="wurf.js"></script>
 <script>
@@ -794,7 +819,7 @@ const handy = matchMedia('(max-width: 560px)');
     $('boardform').parentElement.after(teil);
   }
   const [von, zu] = handy.matches ? ['Laptop', 'Handy'] : ['Handy', 'Laptop'];
-  for (const id of ['status', 'aufstellen']) $(id).textContent = $(id).textContent.replace(von, zu);
+  for (const id of ['aufstellen']) $(id).textContent = $(id).textContent.replace(von, zu);
   for (const h of document.querySelectorAll('.falt > :is(h2, h3)')) {
     let k = h.querySelector('button');
     if (!handy.matches) k?.replaceWith(...k.childNodes);
@@ -1664,13 +1689,27 @@ function anhalten() {
   video.srcObject?.getTracks().forEach((t) => t.stop());
   video.srcObject = null;
   video.pause();
-  $('start').textContent = 'Kamera starten';
+  $('start').hidden = true;
+  $('startlos').textContent = 'Zum Starten der Kamera tippen';
+  tippZeigen(false);
   $('arminfo').textContent = $('bildrate').textContent = '';
   kameraFehler = '';
 }
 
+// Wie das Gerät stehen soll, 30 Sekunden lang im Kamerabild. Antippen schließt es früher.
+let tippUhr;
+function tippZeigen(an) {
+  clearTimeout(tippUhr);
+  $('tipp').hidden = !an;
+  if (!an) return;
+  $('tipp').textContent = $('aufstellen').textContent;
+  tippUhr = setTimeout(() => tippZeigen(false), 30000);
+}
+$('tipp').onclick = () => tippZeigen(false);
+$('startbild').onclick = () => starten();
 async function starten(datei) {
   anhalten();
+  $('startlos').textContent = 'Kamera wird gestartet …';
   const meiner = lauf;
   neueSerie();
   ausDatei = !!datei;
@@ -1689,7 +1728,8 @@ async function starten(datei) {
       if (meiner !== lauf) return strom.getTracks().forEach((t) => t.stop());
       video.removeAttribute('src');
       video.srcObject = strom;
-      $('start').textContent = 'Kamera stoppen';
+      $('start').hidden = false;
+      tippZeigen(true);
       kamerasListen(strom);
       if (modell.verteilen) belichten(strom.getVideoTracks()[0]);
     }
@@ -2093,7 +2133,7 @@ $('boardtrennen').onclick = () => { boardSetzen(''); $('boardergebnis').textCont
 $('start').onclick = () => {
   if (!video.srcObject) return starten();
   anhalten();
-  $('status').textContent = 'Gestoppt.';
+  $('status').textContent = '';
 };
 $('neu').onclick = () => { einheit = null; neueSerie(); };
 $('testknopf').onclick = () => (test ? testBeenden() : testStarten());
