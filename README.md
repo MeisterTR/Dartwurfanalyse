@@ -1,0 +1,115 @@
+<p align="center">
+  <img src="docs/banner.png" width="100%" alt="MeisterTR: Keine Probleme, sondern Lösungen.">
+</p>
+
+<p align="center">
+  <img src="logo.svg" width="160" alt="Logo: ein Wurfarm mit der Flugbahn eines Pfeils">
+</p>
+
+<h1 align="center">Dartwurfanalyse</h1>
+
+<p align="center">
+  <b>Eine Kamera seitlich zum Wurfarm misst jeden Wurf, Autodarts liefert den Treffer dazu.</b><br>
+  So siehst du, was bei deinen guten Pfeilen anders ist als bei den schlechten. Läuft im Browser.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/läuft_in-Chrome-555555" alt="Läuft in Chrome">
+  <img src="https://img.shields.io/badge/Treffer-Autodarts_Board_Manager-41BDF5" alt="Treffer vom Autodarts Board Manager">
+  <img src="https://img.shields.io/badge/getestet_an-einem_Board-FF7A2F" alt="Getestet an einem Board">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-GPL--3.0-blue" alt="Lizenz: GPL-3.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.paypal.com/paypalme/MeisterTR"><img src="https://img.shields.io/badge/%E2%98%95_Buy_me_a_coffee-PayPal-FFB02E?style=for-the-badge" alt="Buy me a coffee über PayPal"></a>
+</p>
+
+<p align="center">
+  <img src="docs/auswertung.png" width="100%" alt="Auswertung eines Tests mit Tipps, Armbewegung und Trefferbild">
+</p>
+
+<p align="center">
+  <img src="docs/handy-werfen.png" width="260" alt="Handyansicht zum Werfen mit Ziel, Test und Startknopf">
+  &nbsp;
+  <img src="docs/handy-auswertung.png" width="260" alt="Handyansicht der Auswertung">
+</p>
+
+> [!NOTE]
+> Inoffizielles Projekt, keine Verbindung zu Autodarts oder Winmau.
+
+## Inhalt
+
+- [Was es kann](#was-es-kann)
+- [Passt es zu mir?](#passt-es-zu-mir)
+- [In vier Schritten loslegen](#in-vier-schritten-loslegen)
+- [So hängt alles zusammen](#so-hängt-alles-zusammen)
+- [Datenschutz](#datenschutz)
+- [Kaffee ausgeben](#kaffee-ausgeben)
+- [Lizenz und Dank](#lizenz-und-dank)
+- Ausführlich: [Einrichtung](docs/Einrichtung.md) · [Funktionen im Detail](docs/Funktionen.md) · [Änderungen](CHANGELOG.md)
+
+## Was es kann
+
+| | |
+|---|---|
+| **Wurf messen** | Ausholen, Abwurf, Ellbogen, Schulter und Nachhalten, für jeden Pfeil |
+| **Treffer dazu** | Feld und Abstand zum Ziel kommen von Autodarts |
+| **Tests** | 21 bis 99 Pfeile auf ein Ziel oder eine Runde, danach höchstens drei Punkte zum Verbessern |
+| **Geführte Einheit** | aufwärmen, messen, dann die eigene Schwäche üben |
+| **Ansagen** | Treffer, „Gut!“, „Pfeile ziehen“ und die Richtung bei schlechten Würfen, Frauen- oder Männerstimme |
+| **Fortschritt** | Tagebuch mit Kalender, Streukreis und einem Form-Urteil, das Zufall nicht als Fortschritt verkauft |
+| **Mehrere Personen** | jede mit eigenen Würfen und eigenem Bestbereich |
+| **Deine Daten** | bleiben auf deinem Gerät, auf Wunsch zusätzlich als Datei je Tag in einem Ordner |
+
+Ohne Autodarts misst die Seite nur die Bewegung. Mehr unter [Funktionen im Detail](docs/Funktionen.md).
+
+## Passt es zu mir?
+
+| Was | Stand |
+|---|---|
+| **Windows mit Chrome und Webcam** | getestet, mit echten Würfen |
+| **Autodarts Board Manager** | getestet an einem Board (Version 3.0.2), andere Versionen ungetestet |
+| **Android-Handy** | Kamera und Board gehen auf einem Gerät, noch nicht beim Werfen ausprobiert |
+| **iPhone, Firefox, Safari** | ungetestet |
+
+## In vier Schritten loslegen
+
+**Du brauchst:** Rechner mit Chrome, eine Webcam, [Python](https://www.python.org/) und für die Treffer ein Board mit Autodarts.
+
+1. **Herunterladen** (grüner Knopf „Code“, dann ZIP) und entpacken.
+2. **`start.cmd` doppelklicken.** Die Seite öffnet sich unter `http://localhost:8092`.
+3. **Kamera aufstellen:** genau seitlich zum Wurfarm, auf Schulterhöhe, 2 bis 3 m entfernt → [Anleitung](docs/Einrichtung.md#kamera-aufstellen)
+4. **Unter Einstellungen** „Board suchen“, Wurfarm und Oberarmlänge eintragen, dann unter „Werfen“ den Test starten.
+
+## So hängt alles zusammen
+
+```mermaid
+flowchart LR
+    K["Webcam seitlich"] --> S["Dartwurfanalyse im Browser"]
+    B["Autodarts Board Manager"] -->|Treffer im Heimnetz| S
+    S --> D["Würfe auf deinem Gerät"]
+```
+
+## Datenschutz
+
+> [!IMPORTANT]
+> Kamerabild und Würfe werden nicht hochgeladen. Die Bewegungserkennung [MediaPipe](https://www.npmjs.com/package/@mediapipe/tasks-vision) wird aber beim Start von jsDelivr und Google geladen (rund 23 MB, du brauchst also Internet), und laut ihren [Hinweisen](https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/NOTICE) sendet sie **Leistungs- und Nutzungsdaten an Google**.
+
+Nach einem Test speichert die Seite ein Standbild, auf dem du zu sehen bist. Es bleibt im Browser und steckt in der Datei von „Alles als Datei sichern“. Gib diese Datei nicht weiter, wenn du das nicht willst.
+
+## Kaffee ausgeben
+
+Die Dartwurfanalyse ist kostenlos und bleibt es. Wenn sie dir beim Training hilft, freue ich mich über einen Kaffee:
+
+[![Buy me a coffee über PayPal](https://img.shields.io/badge/%E2%98%95_Buy_me_a_coffee-PayPal-FFB02E?style=for-the-badge)](https://www.paypal.com/paypalme/MeisterTR)
+
+## Lizenz und Dank
+
+[GPL-3.0](LICENSE): Du darfst das Programm nutzen, ändern und weitergeben. Gibst du eine Fassung weiter, muss ihr Quellcode unter derselben Lizenz offen sein.
+
+- Bewegungserkennung: [MediaPipe](https://github.com/google-ai-edge/mediapipe) und das Pose-Modell von Google, Apache 2.0
+- Ansagen: erzeugt mit [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) mit eigens entworfenen Stimmen, keine echten Personen
+
+<sub>Die Bilder zeigen echte Wurfdaten unter dem Testnamen „Anna“, ohne Kamerabild.</sub>
+
+<sub>© 2026 Tobias Rensen (MeisterTR)</sub>

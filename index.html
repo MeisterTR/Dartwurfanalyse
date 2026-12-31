@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dartwurfanalyse</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  /* Dartwurfanalyse: gemeinsames Aussehen aller Seiten.
+     Farbregeln: Bernstein = was jetzt zählt (Ziel, aktueller Pfeil, eine Hauptaktion).
+     Grün = gut/bereit, Rot = schlecht/nicht bereit, Blau = Mittel der besten Würfe. Nie Farbe ohne Wort, Form oder Nummer. */
+
+  /* ---- Grundwerte ---- */
+  :root {
+    color-scheme: dark;
+
+    --bg: #14171a;
+    --flaeche: #1e2327;
+    --linie: #3a4248;
+    --linie-fein: #2a3035;
+    --rand: #6f7b83;          /* Umriss von Bedienelementen, 3:1 zum Grund */
+    --text: #eef1f3;
+    --leise: #a9b4bc;
+    --akzent: #ffb84d;
+    --auf-akzent: #1b1200;
+
+    --gut: #53c556;           /* Text und Leuchten */
+    --schlecht: #ff8586;
+    --gut-fest: #0aac23;      /* Punkte und Linien, wie GUT und SCHLECHT im Skript */
+    --schlecht-fest: #dc3c3d;
+    --gut-grund: #17351c;
+    --schlecht-grund: #a32326;
+    --mitte: #3d8bff;
+
+    --a1: 4px;
+    --a2: 8px;
+    --a3: 12px;
+    --a4: 16px;
+    --a5: 24px;
+    --a6: 40px;
+
+    --r1: 4px;
+    --r2: 6px;
+
+    /* Bahnschrift ist die DIN-Schrift von Windows: für Schilder gemacht, aus der Entfernung gut lesbar */
+    --schrift: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --schrift-anzeige: Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", system-ui, sans-serif;
+    --s1: .875rem;
+    --s2: 1rem;
+    --s3: 1.25rem;
+    --s4: 1.75rem;
+    --s5: 2.5rem;
+    --s-anzeige: clamp(4rem, 6.6vw, 8.5rem);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 0 var(--a5) var(--a6); background: var(--bg); color: var(--text); font: var(--s2)/1.45 var(--schrift); }
+  h1, h2, p, dl, dd, figure { margin: 0; }
+  h2 { font: 600 var(--s3)/1.25 var(--schrift-anzeige); margin-bottom: var(--a2); }
+  a { color: var(--text); }
+  :focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+  .hinweis { color: var(--leise); font-size: var(--s1); max-width: 65ch; }
+  #fuss { margin-top: var(--a5); color: var(--leise); font-size: var(--s1); text-align: center; }
+  /* Am PC fest am unteren Rand. In den Einstellungen (Handy, App) läuft er mit */
+  body > #fuss { position: fixed; inset: auto 0 0 0; z-index: 5; margin: 0; padding: var(--a2); background: var(--bg); border-top: 1px solid var(--linie-fein); }
+  .gut { color: var(--gut); }
+  .schlecht { color: var(--schlecht); }
+
+  /* ---- Kopfzeile ---- */
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--a5); margin-bottom: var(--a4); border-bottom: 1px solid var(--linie); }
+  h1 { display: flex; align-items: center; gap: var(--a3); font: 600 var(--s3)/1 var(--schrift-anzeige); }
+  h1 .logo { width: 32px; height: 32px; }
+  nav { display: flex; align-self: stretch; }
+  nav a { display: flex; align-items: center; min-height: 56px; padding: 0 var(--a3); color: var(--leise); text-decoration: none; }
+  nav a:hover { color: var(--text); }
+  nav a[aria-current=page] { color: var(--text); font-weight: 600; box-shadow: inset 0 -3px var(--text); }
+  .personen { margin-left: auto; display: flex; align-items: center; gap: var(--a3); }
+  #protokoll { color: var(--schlecht); border-color: var(--schlecht); font-size: var(--s1); }
+  .personen label { display: flex; align-items: center; gap: var(--a2); }
+
+  nav svg, .nurhandy { display: none; }
+
+  /* ---- Bedienelemente ---- */
+  label { display: grid; gap: var(--a1); font-size: var(--s1); color: var(--leise); }
+  select, input, button { font: inherit; font-size: var(--s2); color: var(--text); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--r1); padding: 0 var(--a3); min-height: 42px; max-width: 100%; }
+  button { cursor: pointer; transition: background-color .15s; }
+  button:hover { background: var(--linie); }
+  button.haupt { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); font-weight: 600; }
+  button.haupt:hover { background: #ffc873; }
+  button:disabled { color: var(--leise); background: none; border: 1px dashed var(--linie); cursor: default; }
+  input[type=number] { width: 6rem; }
+  input[type=file] { padding: 5px; color: var(--leise); }
+  input[type=file]::file-selector-button { font: inherit; color: var(--text); background: var(--linie); border: 0; border-radius: 2px; min-height: 30px; padding: 0 var(--a3); margin-right: var(--a3); }
+  input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--text); }
+  input[type=checkbox] { min-height: 0; flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
+  .haken { display: flex; gap: var(--a2); align-items: center; min-height: 42px; }
+  .leiste { display: flex; flex-wrap: wrap; gap: var(--a3); align-items: end; }
+
+  /* ---- Tabellen ---- */
+  .tabelle { overflow-x: auto; }
+  .tabelle :focus-visible { outline-offset: -3px; }   /* sonst schneidet der Rollbereich den Rahmen ab */
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: var(--a2) var(--a3); text-align: right; white-space: nowrap; }
+  th { padding-block: var(--a1); color: var(--leise); font-weight: 400; font-size: var(--s1); border-bottom: 1px solid var(--linie); vertical-align: bottom; }
+  td { border-bottom: 1px solid var(--linie-fein); }
+  tbody tr:hover { background: var(--flaeche); }
+  tbody tr:last-child td { border-bottom: 0; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  th:last-child, td:last-child { padding-right: 0; }
+  /* Einordnung: Form und Wort, dazu die Farbe */
+  td.gut, td.mittel, td.schlecht, th.wort { text-align: left; }
+  td:is(.gut, .mittel, .schlecht):not(.letzter)::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: var(--a2); border-radius: 50%; background: var(--gut-fest); }
+  td.mittel:not(.letzter)::before { background: none; box-shadow: inset 0 0 0 2px var(--leise); }
+  td.schlecht:not(.letzter)::before { background: var(--schlecht-fest); border-radius: 0; rotate: 45deg; }
+
+  /* ---- Werfen ---- */
+  main { display: grid; gap: var(--a4) var(--a5); grid-template: auto 1fr auto / minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+  .tafel { background: var(--flaeche); border-radius: var(--r2); overflow: hidden; }
+  .aufnahme { grid-area: 1 / 2 / 3 / 3; }
+
+  /* Zustand: ohne Klasse neutral, .bereit grün, .gestoert rot und laut */
+  #test { display: flex; align-items: center; gap: var(--a3); min-height: 64px; padding: var(--a2) var(--a5); background: var(--linie); font: 600 var(--s5)/1.1 var(--schrift-anzeige); }
+  #test.bereit { background: var(--gut-grund); color: #8be08d; }
+  #test.gestoert { background: var(--schlecht-grund); color: #fff; }
+  #test.bereit::before { content: "✓"; }
+  #test.gestoert::before { content: "✕"; }
+  #haenger { padding: 0 var(--a5) var(--a3); background: var(--schlecht-grund); color: #fff; font-size: var(--s3); }
+
+  /* Feste Spalten, damit beim Zählen nichts springt. Platz für „21 von 60“ und „D20 114 mm schlecht“ */
+  .anzeige { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) minmax(0, 9fr); gap: var(--a3) var(--a4); padding: var(--a4) var(--a5) 0; }
+  .anzeige dt { color: var(--leise); font-size: var(--s2); }
+  .anzeige dd { display: flex; align-items: baseline; gap: .12em; font: 600 var(--s-anzeige)/1 var(--schrift-anzeige); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .anzeige small { font-size: .32em; font-weight: 400; line-height: 1.15; margin-left: .3em; }
+  .anzeige #feld { align-items: end; }
+  #feld small { padding-bottom: .3em; }
+  .anzeige small span { display: block; }
+  #zielgross { color: var(--akzent); }
+
+  /* Ein Strich je Pfeil, in Aufnahmen zu dritt: hoch = gut, halb = mittel, niedrig = schlecht */
+  #folge { display: flex; align-items: end; gap: .3%; padding: var(--a4) var(--a5) 0; }
+  #folge i { flex: 1 1 0; max-width: 44px; height: 32px; border-bottom: 4px solid var(--linie); }
+  #folge i:nth-child(3n) { margin-right: 1.5%; }
+  #folge .gut { background: var(--gut-fest); border-color: var(--gut-fest); }
+  #folge .mittel { height: 20px; background: var(--leise); border-color: var(--leise); }
+  #folge .schlecht { height: 10px; background: var(--schlecht-fest); border-color: var(--schlecht-fest); }
+  #folge .jetzt { background: var(--akzent); border-color: var(--akzent); }
+
+  .tafel .leiste { padding: var(--a4) var(--a5); }
+  .zurueck { display: inline-flex; align-items: center; min-height: 42px; padding: 0 var(--a3); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--r1); text-decoration: none; }
+  #einheit { padding: var(--a3) var(--a5) 0; font-size: var(--s3); line-height: 1.35; }
+  @media (max-width: 560px) { #einheit { padding-inline: var(--a4); font-size: var(--s2); } }
+  .laeuft .nurvorher, #seite-werfen:not(.laeuft) .nurtest { display: none; }
+
+  /* Ruhig, solange alles passt: nur Abweichungen werden farbig, das ✓ steht schon im Text */
+  #werte td.letzter { font: 600 clamp(1.75rem, 2.1vw, 2.5rem)/1 var(--schrift-anzeige); text-align: right; }
+  #werte td.letzter.gut { color: var(--text); }
+  .messung .hinweis { margin-top: var(--a3); max-width: 90ch; }
+
+  .bild { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: var(--r2); overflow: hidden; }
+  video, canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+  canvas { position: absolute; inset: 0; }
+  .kamerazeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a1) var(--a3); margin: var(--a2) 0 var(--a4); }
+
+  .scheibe { --zustand: var(--rand); display: grid; grid-template-columns: minmax(0, 44vh) minmax(10rem, 1fr); gap: var(--a4); align-items: center; }
+  .scheibe.bereit { --zustand: var(--gut); }
+  .scheibe.gestoert { --zustand: #ff4d4f; }
+  #scheibe { display: block; width: 100%; overflow: visible; }
+  #scheibe .leuchtrand { fill: none; stroke: var(--zustand); stroke-width: 7; transition: stroke .3s; }
+  .scheibe:is(.bereit, .gestoert) .leuchtrand { filter: drop-shadow(0 0 9px var(--zustand)); }
+  #scheibe .zahl { fill: var(--leise); font: 600 21px var(--schrift-anzeige); text-anchor: middle; dominant-baseline: central; }
+  #scheibe .zielfeld { fill: none; stroke: var(--akzent); stroke-width: 3; }
+  #treffer circle { stroke: var(--bg); stroke-width: 2; }
+  #treffer .letzter { stroke: #fff; stroke-width: 3.5; }
+  #treffer text { fill: #fff; stroke: var(--bg); stroke-width: 5; paint-order: stroke; font: 600 19px var(--schrift-anzeige); }
+  #boardwort { font: 600 var(--s4)/1.15 var(--schrift-anzeige); }
+  .scheibe:is(.bereit, .gestoert) #boardwort { color: var(--zustand); }
+  .scheibe.gestoert #boardwort { color: var(--schlecht); }
+  #board, #status, #bildrate { color: var(--leise); font-size: var(--s1); }
+  #status.fehler { color: var(--schlecht); font-size: var(--s2); font-weight: 600; }
+  .kamerazeile { flex-wrap: nowrap; }
+  .kamerazeile button { flex: none; }
+  .scheibe h2 { font: 400 var(--s1)/1.4 var(--schrift); color: var(--leise); margin: 0; }
+  .scheibe:not(.bereit, .gestoert) h2 { display: none; }   /* dort steht schon „Ohne Autodarts“ */
+  .knoepfe { display: grid; gap: var(--a2); margin-top: var(--a4); }
+
+  /* ---- Auswertung ---- */
+  #ergebnis { display: grid; gap: var(--a5) var(--a6); grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; margin-bottom: var(--a6); }
+  .ganz { grid-column: 1 / -1; }
+  .ergebniskopf { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--a3) var(--a6); padding-bottom: var(--a4); border-bottom: 1px solid var(--linie); }
+  #kopf { font-size: clamp(2rem, 3.4vw, 3.25rem); line-height: 1.1; margin: 0; }
+  #unterzeile { color: var(--leise); }
+  #eckwerte { display: flex; flex-wrap: wrap; gap: var(--a3) var(--a6); }
+  #eckwerte dt { color: var(--leise); font-size: var(--s1); }
+  #eckwerte dd { font: 600 var(--s4)/1.1 var(--schrift-anzeige); font-variant-numeric: tabular-nums; }
+  #eckwerte small { font: 400 var(--s1)/1.4 var(--schrift); color: var(--leise); margin-left: var(--a2); }
+
+  #ergebnis :is(ol, ul) { margin: 0; padding: 0; list-style: none; }
+  #tipps { counter-reset: tipp; }
+  #tipps li { counter-increment: tipp; position: relative; padding: 0 0 var(--a3) 2.5rem; font-size: var(--s3); line-height: 1.35; }
+  #tipps li::before { content: counter(tipp); position: absolute; left: 0; top: 1px; width: 1.75rem; height: 1.75rem; border-radius: var(--r1); background: var(--linie); font: 600 var(--s2)/1.75rem var(--schrift-anzeige); text-align: center; }
+  #tipps li:first-child::before { background: var(--akzent); color: var(--auf-akzent); }
+  :is(#ergebnis, #zaehlt) li span { display: block; color: var(--leise); font-size: var(--s2); line-height: 1.45; }
+  #zaehlt { list-style: none; margin: 0 0 var(--a5); padding: 0; max-width: 75ch; }
+  #langlegende { display: flex; flex-wrap: wrap; gap: var(--a1) var(--a4); margin: var(--a2) 0 var(--a5); padding: 0; list-style: none; font-size: var(--s1); }
+  #langlegende li { display: flex; align-items: center; gap: var(--a2); }
+  #langlegende svg { width: 30px; height: 12px; }
+  #langlegende[hidden] { display: none; }
+  #lang svg, #grenzen svg, #kalender svg { display: block; width: 100%; overflow: visible; }
+  #lang text, #grenzen text, #kalender text { fill: var(--leise); font-size: 12px; }
+  #grenzen { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--a5); }
+  #grenzen h3 { margin: 0 0 var(--a2); font-size: var(--s2); }
+  #grenzen h3 small { display: block; color: var(--leise); font-weight: 400; font-size: var(--s1); }
+  :is(#schlecht, #zaehlt) li { padding: var(--a2) 0; border-top: 1px solid var(--linie-fein); }
+  #ergebnis > div > * + section, #ergebnis .treffer { margin-top: var(--a5); }
+
+  .bewegung { max-width: 100vh; }   /* Bild und Bedienung passen zusammen ins Fenster */
+  #bahnen { display: block; width: 100%; aspect-ratio: 3 / 2; background: #111; border-radius: var(--r2); }
+  #bahnen text { fill: #fff; stroke: #000; paint-order: stroke; font-weight: 700; }
+  .abspiel { display: flex; flex-wrap: wrap; gap: var(--a2) var(--a4); align-items: center; margin: var(--a2) 0; }
+  .abspiel #abspielen { min-width: 6.5rem; }
+  .abspiel #phase { flex: 1; min-width: 140px; }
+  .abspiel #abschnitt { min-width: 6.5em; }
+  .abspiel label { display: flex; align-items: center; gap: var(--a2); }
+  #bild { display: block; width: 100%; max-width: 460px; }
+  #bild text { fill: var(--text); font: 600 15px var(--schrift); }
+  #bild .leise { fill: var(--leise); font-weight: 400; font-size: 13px; }
+
+  #ergebnis .legende { display: flex; flex-wrap: wrap; gap: var(--a1) var(--a5); font-size: var(--s1); }
+  #ergebnis .legende li { display: flex; align-items: center; gap: var(--a2); }
+  #ergebnis .legende span { display: inline; font-size: inherit; color: inherit; }
+  .legende svg { width: 30px; height: 12px; flex: none; }
+
+  #konstanz td:first-child { white-space: normal; }
+  #konstanz td:nth-child(5) { color: var(--leise); }
+  .formkopf { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a4); margin-top: var(--a4); }
+  .formkopf h2 { margin: 0; }
+  .formkopf label { display: flex; align-items: center; gap: var(--a2); }
+  #formsatz { font: 600 var(--s4)/1.25 var(--schrift-anzeige); margin: var(--a3) 0 var(--a2); max-width: 32em; }
+  .tag { border-top: 1px solid var(--linie); }
+  .tag > summary { min-height: 52px; flex-wrap: wrap; gap: 0 var(--a3); width: auto; }
+  .tag > summary b { font-weight: 600; }
+  .tag > summary span { color: var(--leise); }
+  .tag > div { padding: 0 0 var(--a5) var(--a4); }
+  #tagebuchda > * + section, #tagebuchda > h2 { margin-top: var(--a5); }
+  #lang { margin-top: var(--a4); }
+  .tag ul { margin: 0; padding: 0; list-style: none; }
+  .tag li { padding: var(--a1) 0; }
+  .tag li span { display: block; color: var(--leise); font-size: var(--s1); }
+  .tag .leiste { margin: var(--a3) 0; align-items: end; }
+  .tag button[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+  .tag label { flex: 1 1 16rem; max-width: 32rem; }
+  .serien button { min-height: 40px; }
+  .serien td { padding-block: var(--a1); height: 48px; }
+  .links2 :is(th, td):nth-child(2) { text-align: left; }
+
+  details > summary { display: flex; align-items: center; gap: var(--a2); min-height: 42px; cursor: pointer; width: fit-content; }
+  details > summary::before { content: ""; width: 8px; height: 8px; border: solid var(--leise); border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate .15s; }
+  details[open] > summary::before { rotate: 45deg; }
+  summary h2 { margin: 0; }
+  details.hinweis > summary { min-height: 40px; }
+
+  /* ---- Alle Würfe ---- */
+  #seite-wuerfe .tabelle { max-height: calc(100vh - 170px); min-height: 240px; }
+  #seite-wuerfe th { position: sticky; top: 0; background: var(--bg); box-shadow: inset 0 -1px var(--linie); border: 0; }
+  #wuerfekopf { font: 600 var(--s4)/1.25 var(--schrift-anzeige); margin-bottom: var(--a4); }
+
+  /* ---- Einstellungen ---- */
+  #seite-einstellungen { columns: 2; column-gap: var(--a6); }
+  .einstellung { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a4); align-content: start; break-inside: avoid; margin-bottom: var(--a6); }
+  .einstellung h2 { margin: 0; padding-bottom: var(--a2); border-bottom: 1px solid var(--linie); }
+  .einstellung .hinweis { font-size: var(--s2); }
+  .mehr { display: contents; }
+  #boardform { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a4); justify-items: start; }
+  #boardform label { justify-self: stretch; }
+  #boardfunde { display: flex; flex-wrap: wrap; gap: var(--a2); font-variant-numeric: tabular-nums; }
+  #boardfunde:empty { display: none; }
+  #boardfunde::before { content: "Gefunden"; width: 100%; margin-bottom: -4px; color: var(--leise); font-size: var(--s1); }
+  #seite-einstellungen { padding-top: var(--a2); }
+  .einstellung :is(#boardadresse, #kamera, input[type=file]) { width: 100%; max-width: 26rem; }
+  #boardergebnis { font-weight: 600; min-height: 1.45em; }
+  #boardergebnis.gut::before { content: "✓ "; }
+  #boardergebnis.schlecht::before { content: "✕ "; }
+
+  /* ---- Schmale Fenster ---- */
+  @media (max-width: 1100px) {
+    main, #ergebnis { grid-template: none / minmax(0, 1fr); }
+    #seite-einstellungen { columns: 1; }
+    .aufnahme { grid-area: auto; }
+  }
+  @media (max-width: 560px) {
+    #test { font-size: var(--s4); padding-inline: var(--a4); }
+    .anzeige { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: var(--a4); }
+    .anzeige > :last-child { grid-column: 1 / -1; }
+    #folge, .tafel .leiste { padding-inline: var(--a4); }
+    #haenger { padding-inline: var(--a4); font-size: var(--s2); }
+    .scheibe { grid-template-columns: minmax(0, 1fr); }
+    .knoepfe { grid-template-columns: 1fr 1fr; }
+    th, td { padding-inline: var(--a1); }
+    #werte { font-size: var(--s1); }
+    #werte td:first-child, .serien td:nth-child(-n+2) { white-space: normal; }
+    #werte td.letzter { font-size: var(--s3); }
+    .serien td:last-child { position: sticky; right: 0; background: var(--flaeche); }
+    .tag > div { padding-left: 0; }
+    .tag :is(th, td):nth-child(4) { display: none; }  /* Abstand, steht auch in der Auswertung */
+    #bild text { font-size: 19px; }
+    #bild .leise { font-size: 17px; }
+    .nurvorher + .nurvorher { flex: 1 1 60%; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    #testknopf { flex: 1 0 auto; }
+    #folge:empty { display: none; }
+    #seite-werfen:not(.laeuft):has(#liste:empty) :is(.anzeige, #neu) { display: none; }   /* ohne Würfe gibt es nichts zu beenden */
+    #seite-werfen:not(.laeuft) #test { min-height: 48px; }
+    #seite-werfen:not(.laeuft) .bild { aspect-ratio: 10 / 9; }
+    .laeuft #test { font-size: var(--s5); }   /* aus 2 bis 3 m lesbar */
+  }
+  /* ---- Handy: sieht aus wie eine App ----
+     Alles liegt auf Karten. Offen ist je Seite nur das Wichtigste, der Rest klappt auf (.falt, Knopf baut das Skript).
+     Umrandet = Eingabe, gefüllt = Knopf, Bernstein = die eine Hauptaktion. Breite wie im Skript unter „Handy“ */
+  @media (max-width: 560px) {
+    :root { --r1: 10px; --r2: 16px; }
+    html { scroll-padding-block: var(--a3) 80px; }
+    body { padding: var(--a3) var(--a3) calc(80px + env(safe-area-inset-bottom)); }
+    .nurhandy { display: revert; }
+
+    /* Keine Kopfzeile: Person und Ordnermeldung hängt das Skript in die Einstellungen */
+    header { display: contents; }
+    h1 { position: absolute; clip-path: inset(50%); }   /* nur für Vorleseprogramme */
+    .personen { display: none; }
+
+    /* Navigation unten, mit dem Daumen erreichbar */
+    nav { position: fixed; inset: auto 0 0; z-index: 2; background: var(--flaeche); border-top: 1px solid var(--linie); padding-bottom: env(safe-area-inset-bottom); }
+    nav a { position: relative; flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 63px; padding: 0; font-size: .75rem; line-height: 1.3; }
+    nav a[aria-current=page] { box-shadow: none; }
+    nav a[aria-current=page] svg { background: var(--linie); }
+    nav svg { display: block; width: 56px; height: 30px; padding: 3px 16px; border-radius: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    /* In den Protokollordner wird nicht mehr geschrieben: Marke auf jeder Seite, auch im Test. Hinter dem / steht der Text zum Vorlesen */
+    body:has(#protokoll:not([hidden], [data-stand=keiner])) nav a[href="#einstellungen"]::after { content: "!"; content: "!" / "Protokollordner prüfen"; position: absolute; top: 4px; left: calc(50% + 8px); width: 18px; height: 18px; border-radius: 50%; background: var(--schlecht-grund); box-shadow: 0 0 0 2px var(--flaeche); color: #fff; font: 700 13px/18px var(--schrift); text-align: center; }
+
+    /* Bedienelemente */
+    select, input, button { min-height: 44px; }
+    button:not(.haupt, :disabled) { background: var(--linie); border-color: transparent; }
+    button:not(.haupt, :disabled):active { background: var(--rand); }
+    #personweg:not(:disabled) { background: none; color: var(--schlecht); }
+
+    /* Karten */
+    main, #ergebnis, #ergebnis > div:not(.ergebniskopf), #tagebuchda, #tage, .aufnahme { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a3); }
+    #ergebnis, #ergebnis > div > *, #tagebuchda > * { margin: 0 !important; }
+    .scheibe, .messung, main > .ganz, .ergebniskopf, .rat > *, #ergebnis > div > :is(figure, section), #ergebnis > .ganz.falt, #ergebnis details:not(.hinweis), #tests, #tagebuchda > section, .tag, .einstellung, :is(#nochnichts, #tagebuchleer):not(:empty) { padding: var(--a4); background: var(--flaeche); border: 0; border-radius: var(--r2); }
+    #ergebnis { margin-bottom: var(--a3) !important; }
+    h2 { font-size: 1.125rem; }
+
+    /* Klappen: die ganze Zeile ist der Knopf */
+    .falt > :is(h2, h3) { margin: 0; padding: 0; border: 0; }
+    .falt > :is(h2, h3) > button { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); width: 100%; min-height: 44px; padding: 0; background: none !important; border: 0; font: inherit; text-align: left; }
+    .falt > h3 { font: 400 var(--s1)/1.4 var(--schrift); }
+    .falt > h3 > button { color: var(--leise); }
+    .falt > * > button[aria-expanded]::after, #ergebnis details:not(.hinweis) > summary::before, .tag > summary::before { content: ""; flex: none; order: 1; width: 9px; height: 9px; margin: 0 4px 4px auto; border: solid var(--leise); border-width: 0 2px 2px 0; rotate: 45deg; }
+    .falt > * > button[aria-expanded=true]::after, #ergebnis details[open]:not(.hinweis) > summary::before, .tag[open] > summary::before { margin-bottom: -4px; rotate: 225deg; }
+    .falt:has(> * > button[aria-expanded=false]) > :not(h2, h3, .immer) { display: none !important; }
+    .falt:has(> h2 > button) { padding-block: var(--a1) !important; }
+    .falt:has(> h2 > button[aria-expanded=true]) { padding-bottom: var(--a4) !important; }
+    #ergebnis details:not(.hinweis) { padding-block: var(--a1); }
+    :is(#ergebnis details:not(.hinweis), .tag) > summary { width: auto; min-height: 44px; }
+
+    /* Werfen */
+    .werwirft { display: flex; flex: 1 1 100%; min-width: 0; align-items: center; justify-content: space-between; gap: var(--a3); min-height: 44px; margin-block: calc(-1 * var(--a2)); text-decoration: none; }
+    .werwirft span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .werwirft u { color: var(--leise); font-size: var(--s1); }
+    .aufnahme { gap: 0; }
+    #seite-werfen:not(.film) .bild { display: none; }   /* Kamera aus: kein schwarzes Loch, nur Hinweis und Knopf */
+    .bild { border-radius: var(--r2) var(--r2) 0 0; }
+    .kamerazeile { margin: 0 0 var(--a3); padding: var(--a3) var(--a4); background: var(--flaeche); border-radius: var(--r2); }
+    .film .kamerazeile { border-radius: 0 0 var(--r2) var(--r2); }
+    .scheibe { gap: var(--a3); padding-block: var(--a1) var(--a3); }
+    .scheibe > .falt { padding: 0 !important; }
+    .scheibe h2 { font: 600 1.125rem/1.25 var(--schrift-anzeige); color: var(--text); }
+    #boardwort { font-size: var(--s2); }
+    main:has(#liste:empty) .messung { display: none; }
+    /* Autodarts steht: die nötigen Knöpfe direkt unter die Meldung, vor das Kamerabild */
+    main:has(#haenger:not([hidden])) .scheibe { order: -1; margin-bottom: var(--a3); }
+    main:has(#haenger:not([hidden])) #scheibe { order: 1; }   /* erst die Knöpfe, dann die rote Scheibe */
+    main:has(#haenger:not([hidden])) .scheibe .knoepfe { display: grid !important; margin-top: var(--a3); }
+    main:has(#haenger:not([hidden])) .scheibe h2 > button::after { display: none; }
+    .knoepfe button:disabled { display: none; }
+    #boardstart { order: -1; grid-column: 1 / -1; }   /* nur tippbar, wenn Autodarts steht, dann ist es der wichtigste */
+
+    /* Auswertung */
+    #eckwerte { display: grid; grid-template-columns: 1fr 1fr; gap: var(--a3); width: 100%; }
+    #eckwerte small { display: block; margin: 0; }
+    .bewegung { max-width: none; }
+    #bild { overflow: visible; }   /* sonst ist „100 mm“ oben abgeschnitten */
+
+    /* Tagebuch */
+    .formkopf { margin: 0; justify-content: space-between; }
+    #formsatz { font-size: var(--s3); }
+    #langlegende { margin-bottom: 0; }
+    #kalender rect[fill="var(--flaeche)"] { fill: var(--linie); }   /* leere Tage, sonst unsichtbar auf der Karte */
+    .tag li { font-size: .9375rem; }
+    .serien button { min-height: 44px; }
+    #wuerfekopf { margin-block: var(--a3); font-size: var(--s3); }
+    #tagebuchda > p a { display: flex; align-items: center; min-height: 52px; padding: 0 var(--a4); background: var(--flaeche); border-radius: var(--r2); font: 600 1.125rem/1.25 var(--schrift-anzeige); text-decoration: none; }
+    #tagebuchda > p a::after { content: ""; width: 9px; height: 9px; margin-left: auto; border: solid var(--leise); border-width: 2px 2px 0 0; rotate: 45deg; }
+    .tag > summary { min-height: 44px; }
+    .tag > div { padding-bottom: 0; }
+    .tag { padding-block: var(--a2); }
+
+    /* Einstellungen */
+    #seite-einstellungen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a3); padding: 0; }
+    #seite-einstellungen[hidden] { display: none; }
+    .einstellung { margin: 0; gap: var(--a3); }
+    .einstellung h2 { padding: 0; border: 0; }
+    .mehr { display: grid; gap: var(--a3); }
+    #protokoll { background: var(--schlecht-grund); border: 0; color: #fff; font-size: var(--s2); }
+    #protokoll[data-stand=keiner] { display: none; }   /* noch nie gewählt ist kein Fehler, der Knopf dafür steht unter „Daten“ */
+    label:has(> #person) { gap: 0; font-size: 0; }     /* das Wort „Person“ steht schon in der Überschrift */
+    #person { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+
+  /* ---- Scheibe: Felder grau, damit Grün und Rot nur Würfe und Zustand bedeuten ---- */
+  #scheibe .grund { fill: #0f1214; }
+  #scheibe .dunkel { fill: #1a1e21; }
+  #scheibe .hell { fill: #282f34; }
+  #scheibe .dunkel.ring { fill: #323a40; }
+  #scheibe .hell.ring { fill: #454f56; }
+  #scheibe #zielfeld * { fill: none; stroke: var(--akzent); stroke-width: 3; }
+  .scheibe:is(.bereit, .gestoert) .leuchtrand { filter: drop-shadow(0 0 6px var(--zustand)) drop-shadow(0 0 20px var(--zustand)); }
+  #treffer .gut circle { fill: var(--gut-fest); }
+  #treffer .offen circle { fill: var(--leise); }
+  #treffer .mittel circle { fill: #0f1214; stroke: var(--leise); stroke-width: 3; }
+  #treffer .schlecht circle { fill: var(--schlecht-fest); }
+  #treffer .letzter circle.um { fill: none; stroke: #fff; stroke-width: 3; }
+  h1 span span { font-weight: 400; color: var(--leise); }
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="logo" src="logo.svg" alt="" width="32" height="32"><span>Dartwurf<span>analyse</span></span></h1>
+  <nav aria-label="Seiten">
+    <a href="#werfen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></svg>Werfen</a>
+    <a href="#auswertung"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20V9"/></svg>Auswertung</a>
+    <a href="#tagebuch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10 4.5 7 4 3 4v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg>Tagebuch</a>
+    <a href="#einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h10M19 7h2M3 17h2M11 17h10"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Einstellungen</a>
+  </nav>
+  <div class="personen"><button id="protokoll" hidden></button><label>Person <select id="person"></select></label></div>
+</header>
+<div id="seite-auswertung" hidden>
+<p id="nochnichts" class="hinweis"></p>
+<section id="ergebnis" aria-label="Testergebnis">
+  <div class="ergebniskopf ganz">
+    <div>
+      <h2 id="kopf"></h2>
+      <p id="unterzeile"></p>
+    </div>
+    <dl id="eckwerte"></dl>
+  </div>
+  <div class="rat">
+    <section><h2>Das verbessern</h2>
+    <ol id="tipps"></ol></section>
+    <section class="falt"><h2>Schlechte Würfe</h2>
+    <ul id="schlecht"></ul></section>
+    <figure class="treffer">
+      <h2>Trefferbild</h2>
+      <svg id="bild" viewBox="0 0 460 460" role="img" aria-label="Trefferbild rund um das Ziel"></svg>
+      <figcaption><ul class="legende"><li><svg viewBox="0 0 12 12" style="width:12px" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#0aac23"/></svg>gut</li><li><svg viewBox="0 0 12 12" style="width:12px" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="#a9b4bc" stroke-width="2"/></svg>mittel</li><li><svg viewBox="0 0 12 12" style="width:12px" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#dc3c3d"/></svg>schlecht, mit Nummer</li><li><svg viewBox="0 0 16 16" style="width:16px;height:16px" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="#ffb84d" stroke-width="3"/></svg>deine Mitte</li><li><svg viewBox="0 0 16 16" style="width:16px;height:16px" aria-hidden="true"><path d="M1 8H15M8 1V15" stroke="#eef1f3" stroke-width="2"/></svg>Ziel</li></ul></figcaption>
+    </figure>
+  </div>
+  <div>
+    <figure class="bewegung falt">
+      <h2 class="nurhandy">Armbewegung</h2>
+      <svg id="bahnen" role="img" aria-label="Standbild mit den Armbewegungen aller Würfe"></svg>
+      <div class="abspiel"><button id="abspielen">Abspielen</button><input id="phase" type="range" min="0" max="40" value="40" aria-label="Bewegung vom Ausholen bis zur Streckung"><span id="abschnitt"></span>
+        <label>Zeigen <select id="zeige"></select></label></div>
+      <figcaption>
+        <ul class="legende">
+        <li><svg viewBox="0 0 30 12" aria-hidden="true"><path d="M2 6H28" stroke="#3d8bff" stroke-width="4" stroke-linecap="round" /></svg><span id="mitteltext"></span></li>
+        <li><svg viewBox="0 0 30 12" aria-hidden="true"><path d="M2 6H28" stroke="#0aac23" stroke-width="4" stroke-linecap="round" /></svg>gut</li><li><svg viewBox="0 0 30 12" aria-hidden="true"><path d="M2 6H28" stroke="#a9b4bc" stroke-width="2" stroke-linecap="round" /></svg>mittel</li><li><svg viewBox="0 0 30 12" aria-hidden="true"><path d="M2 6H28" stroke="#dc3c3d" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 7"/></svg>schlecht, mit Nummer</li>
+        <li><svg viewBox="0 0 30 12" aria-hidden="true"><path d="M2 6H28" stroke="#eef1f3" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 8"/></svg>Ausholen</li>
+      </ul>
+        <label class="haken"><input id="ausrichten" type="checkbox"> Schultern übereinanderlegen (zeigt nur den Arm, ohne Unterschiede im Stand)</label>
+        <details class="hinweis"><summary>So liest du das Bild</summary>Die Linien zeigen den Weg der Hand: gepunktet beim Ausholen, durchgezogen beim Wurf bis zur Streckung. Die dünne Linie ist der Arm. Gut ist die nähere Hälfte der Würfe. Das Mittel kommt aus allen Tests. Beim Abspielen laufen alle Würfe gleich weit mit, das Tempo wird nicht verglichen.</details>
+      </figcaption>
+    </figure>
+    <section class="falt"><h2>Wie konstant du wirfst</h2>
+    <div class="tabelle"><table>
+      <thead><tr><th>Wert</th><th>Typisch</th><th class="wort">Urteil</th><th>Streuung</th><th>Vorher</th><th>Bestbereich</th><th>Würfe darin</th></tr></thead>
+      <tbody id="konstanz"></tbody>
+    </table></div>
+    <details class="hinweis"><summary>So liest du die Tabelle</summary>Ob etwas „schwankt“, entscheiden feste Startwerte, keine offizielle Norm. Wichtiger ist, ob die Streuung kleiner wird und mehr Würfe im Bestbereich liegen. Der Bestbereich kommt aus deinen besten Würfen vor diesem Test. „Ellbogen wandert“ und „Nachhalten“ stehen nur zur Ansicht da: Beides läuft über das Loslassen hinaus, dann ist der Pfeil schon weg.</details></section>
+  </div>
+  <div class="ganz falt">
+    <h2>Deine Würfe gegen die Grenzen der besten</h2>
+    <p class="hinweis" id="grenzentext"></p>
+    <div id="grenzen"></div>
+  </div>
+  <div class="ganz">
+    <details><summary><h2>Würfe dieses Tests</h2></summary>
+    <div class="tabelle"><table>
+      <thead><tr><th>Nr.</th><th>Feld</th><th>Abstand</th><th class="wort">Einordnung</th><th>Ausholen</th><th>Strecken</th><th>Ellbogen</th><th>Schulter</th><th>Nachhalten</th><th>Ausholdauer</th><th>Ellbogen beim Ausholen</th></tr></thead>
+      <tbody id="einzeln"></tbody>
+    </table></div>
+    <label class="haken">Falsche Person? Diese Würfe gehören zu <select id="gehoert"></select></label>
+    </details>
+  </div>
+</section>
+<section id="tests" class="falt">
+  <h2>Was bei dir zählt</h2>
+  <ul id="zaehlt"></ul>
+  <p class="hinweis">Andere Tests und dein Verlauf stehen im <a href="#tagebuch">Tagebuch</a>.</p>
+</section>
+</div>
+<div id="seite-tagebuch" hidden>
+<p id="tagebuchleer" class="hinweis"></p>
+<div id="tagebuchda">
+  <section><div class="formkopf"><h2>Deine Form<span class="nurhandy">: <span class="wer"></span></span></h2><label>Ziel <select id="formziel"></select></label></div>
+  <p id="formsatz"></p>
+  <div class="falt"><h3 class="nurhandy">Was heißt Streukreis?</h3><p class="hinweis" id="formdazu"></p></div>
+  <div id="lang"></div>
+  <ul class="legende" id="langlegende"><li><svg viewBox="0 0 30 12" aria-hidden="true"><path d="M0 1H30V11H0Z" fill="#ffb84d" opacity=".25"/><path d="M0 6H30" stroke="#ffb84d" stroke-width="3"/></svg>Streukreis des Tages mit Unsicherheit</li><li><svg viewBox="0 0 30 12" aria-hidden="true"><circle cx="15" cy="6" r="3.5" fill="#a9b4bc"/></svg>einzelner Test, anklicken zum Ansehen</li><li><svg viewBox="0 0 30 12" aria-hidden="true"><path d="M15 0l6 6-6 6-6-6z" fill="#eef1f3"/></svg>etwas war neu</li></ul>
+  </section>
+  <section><h2>Trainingstage</h2>
+  <p id="woche"></p>
+  <div id="kalender"></div>
+  <div class="falt"><h3 class="nurhandy">So liest du den Kalender</h3><p class="hinweis">Letzte 26 Wochen. Je heller ein Tag, desto mehr Pfeile (bis 60, bis 150, bis 300, darüber). Die Balken zeigen die Pfeile je Woche.</p></div>
+  </section>
+  <h2>Tage</h2>
+  <div id="tage"></div>
+  <p><a href="#wuerfe">Alle Würfe als Tabelle</a></p>
+</div>
+</div>
+<div id="seite-wuerfe" hidden>
+  <p><a class="zurueck" href="#tagebuch">← Zurück zum Tagebuch</a></p>
+  <p id="wuerfekopf"></p>
+  <p class="hinweis">S = einfach, D = doppelt, T = dreifach, M = neben der Scheibe, Bull 25 = grüner Ring um das Bull. „Gut“ ist die nähere Hälfte der Serie, auch wenn das Feld nicht stimmt. Ellbogen und Schulter: wie weit sie beim Wurf wandern.</p>
+  <div class="tabelle"><table class="links2">
+    <thead><tr><th>Datum</th><th>Test</th><th>Nr.</th><th>Ziel</th><th>Feld</th><th>Abstand</th><th class="wort">Einordnung</th><th>Ausholen</th><th>Strecken</th><th>Ellbogen</th><th>Schulter</th><th>Nachhalten</th><th>Ausholdauer</th><th>Ellbogen beim Ausholen</th></tr></thead>
+    <tbody id="allewuerfe"></tbody>
+  </table></div>
+</div>
+<div id="seite-einstellungen" hidden>
+<section class="einstellung falt">
+  <h2>Autodarts</h2>
+  <form id="boardform">
+  <button id="boardsuchen" type="button" class="haupt">Board suchen</button>
+  <div id="boardfunde" role="group" aria-label="Gefundene Adressen"></div>
+  <label>Adresse <input id="boardadresse" inputmode="url" autocomplete="off" placeholder="http://192.168.1.20:3180" spellcheck="false" aria-describedby="boardhinweis"></label>
+  <div class="leiste"><button id="boardverbinden">Verbinden</button><button id="boardtrennen" type="button">Trennen</button></div>
+  <p id="boardergebnis" role="status"></p>
+  </form>
+  <p id="boardhinweis" class="hinweis">Die Adresse ist die IP-Adresse des Rechners, auf dem Autodarts läuft, mit :3180 am Ende. Läuft Autodarts auf diesem Rechner: http://localhost:3180. Ohne Autodarts misst die Seite nur die Bewegung, Treffer und Trefferbild fehlen dann.</p>
+</section>
+<section class="einstellung">
+  <h2>Person: <span id="personwer"></span></h2>
+  <div class="falt mehr"><h3 class="nurhandy">Anlegen, umbenennen, Wurfarm</h3>
+  <div class="leiste">
+    <label>Wurfarm <select id="arm"><option value="12">rechts</option><option value="11">links</option></select></label>
+    <label>Oberarm (cm) <input id="oberarm" type="number" min="20" max="45" value="30"></label>
+  </div>
+  <p class="hinweis">Oberarm von der Schulter bis zum Ellbogen messen. Daraus werden die Zentimeterwerte berechnet.</p>
+  <div class="leiste"><button id="personname">Umbenennen</button><button id="personneu">Neue Person</button><button id="personweg">Person löschen</button></div>
+  <p class="hinweis">Beim Löschen gehen alle Würfe der Person mit weg. Die letzte Person lässt sich nur umbenennen.</p>
+  </div>
+</section>
+<section class="einstellung falt">
+  <h2>Kamera</h2>
+  <label>Kamera <select id="kamera"><option value="">Standard</option></select></label>
+  <p class="hinweis" id="aufstellen">Laptop auf Schulterhöhe genau seitlich zum Wurfarm stellen, 2 bis 3 m entfernt. Schulter, Ellbogen und Hand müssen durchgehend im Bild sein.</p>
+  <label>Video auswerten <input id="datei" type="file" accept="video/*"></label>
+</section>
+<section class="einstellung falt">
+  <h2>Sprachansagen</h2>
+  <div class="leiste"><label>Stimme <select id="stimme"><option value="">Aus</option><option value="frau">Frau</option><option value="mann">Mann</option></select></label><button id="stimmprobe">Anhören</button></div>
+  <p class="hinweis">Nach jedem Pfeil das getroffene Feld, nach drei Pfeilen „Pfeile ziehen“ und was an schlechten Würfen anders war. Braucht Autodarts.</p>
+</section>
+<section class="einstellung falt">
+  <h2>Daten</h2>
+  <p class="hinweis">Gespeichert wird in diesem Browser. Mit einem Protokollordner schreibt die Seite nach jeder Serie zusätzlich je Tag eine Datei auf die Festplatte, ohne Standbilder. Die bleibt auch, wenn die Browserdaten gelöscht werden.</p>
+  <div class="leiste"><button id="ordnerwahl">Protokollordner wählen</button><button id="sichern">Alles als Datei sichern</button></div>
+  <p class="hinweis" id="ordnerstand" role="status"></p>
+  <label>Sicherung oder Tagesdateien einlesen <input id="einlesen" type="file" accept=".json,application/json" multiple></label>
+</section>
+</div>
+<!-- laeuft = Test läuft, dann verschwinden Ziel- und Testauswahl -->
+<div id="seite-werfen">
+<main>
+  <section class="tafel" aria-label="Test">
+    <p id="test" role="status"></p>
+    <p id="einheit" role="status" hidden></p>
+    <p id="haenger" role="alert" hidden></p>
+    <dl class="anzeige">
+      <div><dt>Ziel</dt><dd id="zielgross"></dd></div>
+      <div><dt>Pfeil</dt><dd><span id="pfeilnr"></span><small id="pfeilvon"></small></dd></div>
+      <div><dt>Letzter Treffer</dt><dd id="feld" aria-live="polite"></dd></div>
+    </dl>
+    <div id="folge" aria-hidden="true"></div>
+    <div class="leiste">
+      <a class="nurhandy werwirft" href="#einstellungen"><span>Es wirft <b class="wer"></b></span> <u class="nurvorher">wechseln</u></a>
+      <label class="nurvorher">Ziel <select id="ziel"></select></label>
+      <label class="nurvorher">Test <select id="art">
+        <option value="21">21 Pfeile aufs Ziel</option>
+        <option value="30">30 Pfeile aufs Ziel</option>
+        <option value="60">60 Pfeile aufs Ziel</option>
+        <option value="99">99 Pfeile aufs Ziel, mit Vergleich</option>
+        <option value="einheit">Geführte Einheit: aufwärmen, messen, üben</option>
+        <option value="runde">Runde: je 3 auf T20 bis T15 und Bull</option>
+      </select></label>
+      <button id="testknopf" class="haupt">Test starten</button>
+      <button id="neu">Neue Serie</button>
+    </div>
+  </section>
+  <section class="aufnahme" aria-label="Kamera und Scheibe">
+    <div class="bild"><video id="video" playsinline muted></video><canvas id="malen"></canvas></div>
+    <div class="kamerazeile"><div><p id="status" role="status">Laptop seitlich zum Wurfarm auf Schulterhöhe stellen, 2 bis 3 m entfernt. Dann die Kamera starten.</p><p id="bildrate"></p></div><button id="start">Kamera starten</button></div>
+    <div id="scheibenfeld" class="scheibe">
+      <svg id="scheibe" viewBox="-226 -226 452 452" role="img"></svg>
+      <div class="falt">
+        <h2>Autodarts</h2>
+        <p id="boardwort" class="immer"></p>
+        <p id="board" class="immer"></p>
+        <div class="knoepfe">
+          <button id="boardreset">Zurücksetzen</button>
+          <button id="boardkalib">Kalibrieren</button>
+          <button id="boardstart">Starten</button>
+          <button id="boardstopp">Stoppen</button>
+        </div>
+        <p id="boardmeldung" class="hinweis immer" role="status"></p>
+        <p id="boardlink" class="immer"><a href="#einstellungen">Autodarts verbinden</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="messung falt">
+    <h2 class="nurhandy">Messwerte</h2>
+    <div class="tabelle"><table>
+      <thead><tr><th>Wert</th><th>Letzter</th><th>Mittel</th><th>Streuung</th><th>Bestbereich</th></tr></thead>
+      <tbody id="werte"></tbody>
+    </table></div>
+    <p class="hinweis"><span id="besthinweis"></span> Je kleiner die Streuung, desto gleichmäßiger wirfst du. Ausholen und Strecken sind Ellbogenwinkel, 180° ist ganz gestreckt.</p>
+  </section>
+  <section class="ganz falt">
+    <h2>Würfe dieser Serie</h2>
+    <div class="tabelle"><table>
+      <thead><tr><th>Nr.</th><th>Feld</th><th>Abstand</th><th class="wort">Einordnung</th><th>Ausholen</th><th>Strecken</th><th>Ellbogen</th><th>Schulter</th><th>Nachhalten</th><th>Ausholdauer</th><th>Ellbogen beim Ausholen</th></tr></thead>
+      <tbody id="liste"></tbody>
+    </table></div>
+  </section>
+</main>
+</div>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.0</footer>
+
+<script src="wurf.js"></script>
+<script>
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
+const MODELL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const SICHTBAR = 0.5; // darunter gilt ein Punkt als verdeckt
+
+const $ = (id) => document.getElementById(id);
+// Nur bei Änderung schreiben, sonst liest ein Vorleseprogramm dasselbe alle 300 ms vor
+const schreibe = (id, text) => { if ($(id).textContent !== String(text)) $(id).textContent = text; };
+const video = $('video');
+const ctx = $('malen').getContext('2d');
+let erkenner = new Wurferkenner();
+let wuerfe = [];
+let offen = []; // Treffer, die noch keinem Wurf zugeordnet sind
+let pfeile = null; // Anzahl steckender Pfeile, null = erste Abfrage steht aus
+let modell = null;
+let lauf = 0; // zählt Starts, damit alte Schleifen enden
+let ausDatei = false;
+let spur = [];
+let bilder = [];
+let test = null; // laufender Test: { art, ziele, mitBoard }
+let trefferNr = 0; // Treffer seit Beginn der Serie
+let boardDa = false;
+let stand = null; // Standbild des laufenden Wurfs
+let fotos = new Map(); // Wurf -> Standbild, nur während eines Tests
+let zustand = 'ohne'; // siehe ZUSTAND
+let kameraFehler = ''; // warum die Webcam nicht ging, leer = kein Fehler
+const KAMERAFEHLER = {
+  NotAllowedError: 'Die Webcam ist gesperrt. In der Adresszeile erlauben und neu starten.',
+  NotFoundError: 'Keine Webcam gefunden. Anschließen und neu starten.',
+  NotReadableError: 'Die Webcam wird gerade von einem anderen Programm benutzt. Dort beenden und neu starten.',
+  OverconstrainedError: 'Diese Webcam gibt es nicht mehr. In den Einstellungen eine andere wählen.',
+};
+let befehl = false; // ein Befehl an Autodarts läuft
+let suche = null; // laufende Suche nach dem Board, null = keine
+let vomBoard = null; // letzte Antwort von Autodarts
+let zuZiehen = 0; // so viele Pfeile stecken, die Ansage dazu steht noch aus
+let ziehtSeit = null; // seit wann Autodarts das Pfeileziehen meldet
+let mess = []; // letzte 4 s Armwinkel [Zeit, Winkel, Sichtbarkeit], hilft bei nicht erkannten Würfen
+
+for (const z of [...FELDER.map((n) => 'T' + n), 'Bull', ...FELDER.map((n) => 'D' + n)]) $('ziel').add(new Option(z, z));
+const gemerkt = (id) => localStorage.getItem('dart-' + id);
+let BOARD = gemerkt('board') ?? ''; // Adresse des Board Managers, leer = ohne Autodarts. Steht nur in diesem Browser.
+$('ziel').value = gemerkt('ziel') ?? 'T20';
+$('ziel').onchange = () => { localStorage.setItem('dart-ziel', $('ziel').value); neueSerie(); };
+
+// ---- Personen ---- Jede hat eigene Würfe, eigenen Bestbereich, eigenen Wurfarm. Der Name ist der Schlüssel.
+// Vereinfacht: Umbenennen in zwei offenen Fenstern gleichzeitig kann den alten Namen zurückholen, dann IDs einführen
+const personen = JSON.parse(gemerkt('personen')) ?? [{ name: 'Spieler 1', arm: gemerkt('arm') ?? '12', oberarm: gemerkt('oberarm') ?? '30' }];
+let person = personen.find((p) => p.name === gemerkt('person')) ?? personen[0];
+let tests = [];
+let best = bestbereich(meine());
+let gezeigt = null; // Test auf der Auswertungsseite, null = der letzte
+personZeigen();
+
+function meine() { return tests.filter((t) => t.person === person.name); }
+
+function personZeigen() {
+  localStorage.setItem('dart-personen', JSON.stringify(personen));
+  localStorage.setItem('dart-person', person.name);
+  for (const id of ['person', 'gehoert']) $(id).replaceChildren(...personen.map((p) => new Option(p.name, p.name, false, p === person)));
+  for (const e of document.querySelectorAll('#personwer, .wer')) e.textContent = person.name;
+  $('arm').value = person.arm;
+  $('oberarm').value = person.oberarm;
+}
+
+function personWaehlen(p) {
+  serieSichern(); // gehört noch der bisherigen Person
+  person = p;
+  best = bestbereich(meine());
+  personZeigen();
+  neueSerie();
+  seiteZeigen();
+}
+
+function nameFragen(frage, bisher = '') {
+  const name = prompt(frage, bisher)?.trim().slice(0, 30);
+  if (!name || name === bisher) return null;
+  if (!personen.some((p) => p.name === name)) return name;
+  alert(`„${name}“ gibt es schon.`);
+  return null;
+}
+
+$('person').onchange = () => personWaehlen(personen.find((p) => p.name === $('person').value));
+$('personneu').onclick = () => {
+  const name = nameFragen('Name der neuen Person:');
+  if (!name) return;
+  personen.push({ name, arm: '12', oberarm: '30' });
+  personWaehlen(personen.at(-1));
+};
+$('personname').onclick = () => {
+  const name = nameFragen('Neuer Name:', person.name);
+  if (!name) return;
+  const meins = meine();
+  meins.forEach((t) => { t.person = name; });
+  person.name = name;
+  speichern(meins);
+  seiteZeigen();
+};
+$('personweg').onclick = () => {
+  const weg = person;
+  const n = meine().reduce((s, t) => s + t.wuerfe.length, wuerfe.filter((w) => w.treffer).length);
+  if (!confirm(`„${weg.name}“ mit ${n} Würfen endgültig löschen? Zurück geht das nur mit einer vorher gesicherten Datei.`)) return;
+  wuerfe = []; // die noch offene Serie soll nicht mehr gespeichert werden
+  speichern([], weg);
+  neueSerie();
+  seiteZeigen();
+};
+for (const id of ['arm', 'oberarm']) {
+  $(id).onchange = () => { serieSichern(); person[id] = $(id).value; personZeigen(); neueSerie(); };
+}
+$('gehoert').onchange = () => {
+  const p = personen.find((x) => x.name === $('gehoert').value);
+  if (!confirm(`Diese Würfe zu „${p.name}“ verschieben?`)) return ($('gehoert').value = person.name);
+  const f = p.oberarm / gezeigt.oberarm; // cm wurden mit dem falschen Oberarm berechnet
+  for (const w of gezeigt.wuerfe) if (w.ausholen != null) for (const k of ['ellbogen', 'schulter', 'ellbogenAus']) if (w[k] != null) w[k] *= f;
+  Object.assign(gezeigt, { person: p.name, arm: p.arm, oberarm: p.oberarm });
+  speichern([gezeigt]);
+  gezeigt = null;
+  seiteZeigen();
+};
+
+// ---- Handy ---- Breite wie im CSS. Personenauswahl und Ordnermeldung ziehen vom Kopf in die Einstellungen,
+// die Überschriften der .falt-Abschnitte werden zu Klappknöpfen. Am PC (und quer gehalten) alles wie im HTML
+const handy = matchMedia('(max-width: 560px)');
+(handy.onchange = () => {
+  // Am Handy und in der App steht der Fuß in den Einstellungen, am PC unter jeder Seite
+  if (handy.matches || window.App) $('seite-einstellungen').append($('fuss')); else document.body.append($('fuss'));
+  const wahl = $('person').parentElement;
+  const teil = $('personwer').closest('section');
+  if (handy.matches) {
+    $('seite-einstellungen').prepend($('protokoll'), teil);
+    teil.firstElementChild.after(wahl);
+  } else {
+    document.querySelector('.personen').append($('protokoll'), wahl);
+    $('boardform').parentElement.after(teil);
+  }
+  const [von, zu] = handy.matches ? ['Laptop', 'Handy'] : ['Handy', 'Laptop'];
+  for (const id of ['status', 'aufstellen']) $(id).textContent = $(id).textContent.replace(von, zu);
+  for (const h of document.querySelectorAll('.falt > :is(h2, h3)')) {
+    let k = h.querySelector('button');
+    if (!handy.matches) k?.replaceWith(...k.childNodes);
+    else if (!k) {
+      k = document.createElement('button');
+      k.append(...h.childNodes);
+      h.append(k);
+      k.ariaExpanded = 'false';
+      k.onclick = () => { k.ariaExpanded = String(k.ariaExpanded !== 'true'); };
+    }
+  }
+})();
+// „Autodarts verbinden“ soll nicht vor einer zugeklappten Karte enden
+$('boardlink').onclick = () => { if (handy.matches) $('boardform').parentElement.querySelector('h2 button').ariaExpanded = 'true'; };
+
+// ---- Seiten ---- Eine Datei, damit die Kamera beim Umschalten nicht neu startet
+const SEITEN = ['werfen', 'auswertung', 'tagebuch', 'wuerfe', 'einstellungen'];
+const seite = () => SEITEN.find((s) => location.hash === '#' + s) ?? 'werfen';
+function seiteZeigen() {
+  for (const s of SEITEN) $('seite-' + s).hidden = s !== seite();
+  for (const a of document.querySelectorAll('nav a')) a.setAttribute('aria-current', a.hash === '#' + (seite() === 'wuerfe' ? 'tagebuch' : seite()) ? 'page' : 'false');
+  if (seite() === 'auswertung') auswertungZeigen();
+  if (seite() === 'tagebuch') tagebuchZeigen();
+  if (seite() === 'wuerfe') wuerfeZeigen();
+}
+addEventListener('hashchange', () => { seiteZeigen(); scrollTo(0, 0); });
+
+function ansehen(t) {
+  gezeigt = t;
+  if (seite() === 'auswertung') { auswertungZeigen(); scrollTo(0, 0); } else location.hash = '#auswertung';
+}
+
+function auswertungZeigen() {
+  const liste = meine();
+  if (!liste.includes(gezeigt)) gezeigt = liste.findLast((t) => t.wuerfe.length >= 6) ?? liste.at(-1) ?? null;
+  $('ergebnis').hidden = $('tests').hidden = !gezeigt;
+  $('nochnichts').textContent = gezeigt ? '' : `Von ${person.name} gibt es noch keine Würfe. Auf der Seite „Werfen“ einen Test starten.`;
+  zaehltZeigen();
+  if (gezeigt) ergebnisZeigen(gezeigt);
+}
+
+const wann = (t) => new Date(t.datum).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const testName = (t) => `${t.ziel}${{ frei: ' frei', warm: ' Aufwärmen' }[t.art] ?? ''}, ${t.wuerfe.length} Pfeile`;
+
+function wuerfeZeigen() {
+  const zeilen = meine().flatMap((t) => {
+    const { noten } = testAuswerten(t.wuerfe);
+    return t.wuerfe.map((w, i) => ({ t, w, nr: i + 1, note: noten[i] }));
+  }).reverse();
+  const n = (note) => zeilen.filter((z) => (z.note ?? null) === note).length;
+  $('wuerfekopf').textContent = zeilen.length
+    ? `${person.name}: ${zeilen.length} Würfe, davon ${n('gut')} gut, ${n('mittel')} mittel, ${n('schlecht')} schlecht${n(null) ? `, ${n(null)} ohne Einordnung` : ''}`
+    : `Von ${person.name} sind noch keine Würfe gespeichert.`;
+  $('allewuerfe').replaceChildren(...zeilen.map(({ t, w, nr, note }) => wurfzeile([wann(t), testName(t), nr, w.treffer?.ziel ?? '–'], w, note)));
+}
+
+function neueSerie() {
+  serieSichern();
+  erkenner = new Wurferkenner(+$('oberarm').value || 30);
+  wuerfe = []; offen = []; spur = [];
+  test = null; trefferNr = 0; fotos = new Map();
+  anzeigen();
+}
+
+const wert = (d, v) => (v == null || Number.isNaN(v) ? '–' : mitWert(d, v));
+const mm = (v) => (v == null ? '–' : zahl(v) + ' mm');
+const ZEICHEN = { '-1': '↓', 0: '✓', 1: '↑' };
+function zeile(zellen, letzter = -1) {
+  const tr = document.createElement('tr');
+  zellen.forEach((z, i) => { const td = tr.insertCell(); td.textContent = z; if (i === letzter) td.className = 'letzter'; });
+  return tr;
+}
+
+function anzeigen() {
+  $('werte').replaceChildren(...WERTE.map((d) => {
+    const alle = spalte(wuerfe, d.k);
+    const v = wuerfe.at(-1)?.[d.k];
+    const b = best.je?.[d.k];
+    const wo = b && v != null ? lage(d, v, b) : null;
+    const tr = zeile([
+      d.name, wert(d, v) + (wo == null ? '' : ' ' + ZEICHEN[wo]), wert(d, alle.length ? mittel(alle) : null),
+      wert(d, alle.length > 2 ? streuung(alle) : null), b ? bereichText(d, b) : '–',
+    ], 1);
+    if (wo != null) tr.cells[1].classList.add(wo ? 'schlecht' : 'gut');
+    return tr;
+  }));
+  $('besthinweis').textContent = best.je
+    ? `Der Bestbereich kommt aus deinen ${best.beste.length} besten der letzten Würfe: ✓ drin, ↓ darunter, ↑ darüber.`
+    : `Dein Bestbereich entsteht aus deinen besten Würfen, dafür fehlen noch ${best.fehlen} gespeicherte Würfe mit Treffer.`;
+  const { noten } = testAuswerten(wuerfe); // Farben erst ab 6 Treffern, vorher gibt es keinen Vergleich
+  listeZeigen('liste', wuerfe, noten);
+  $('liste').closest('section').hidden = !wuerfe.length;
+  scheibeZeigen(noten);
+  const w = wuerfe.at(-1);
+  const klein = document.createElement('small');
+  const note = noten.at(-1);
+  if (w?.treffer) klein.append(...[[mm(w.treffer.abstand), ''], ...(note ? [[note, note]] : [])].map(([textContent, className]) => Object.assign(document.createElement('span'), { textContent, className })));
+  $('feld').replaceChildren(w?.treffer?.feld ?? (w && boardDa ? '…' : '–'), klein);
+  // Ein Strich je Pfeil: hoch = gut, halb = mittel, niedrig = schlecht
+  const gezaehlt = noten.filter((n, i) => !test?.mitBoard || wuerfe[i].treffer);
+  $('folge').replaceChildren(...(test?.ziele ?? []).map((z, i) => Object.assign(document.createElement('i'), { className: i < gezaehlt.length ? gezaehlt[i] ?? 'mittel' : i === gezaehlt.length ? 'jetzt' : '' })));
+  ansage();
+}
+
+function listeZeigen(id, liste, noten) {
+  $(id).replaceChildren(...liste.map((w, i) => wurfzeile([i + 1], w, noten[i])).reverse());
+}
+
+function wurfzeile(vorn, w, note) {
+  const tr = zeile([...vorn, w.treffer ? feldText(w.treffer.feld) : '–', mm(w.treffer?.abstand), note ?? '–', ...WERTE.map((d) => wert(d, w[d.k]))]);
+  if (note) tr.cells[vorn.length + 2].className = note;
+  return tr;
+}
+
+// ---- Test ----
+const RUNDE = ['T20', 'T19', 'T18', 'T17', 'T16', 'T15', 'Bull'];
+const zielJetzt = () => test?.ziele[Math.min(trefferNr, test.ziele.length - 1)] ?? $('ziel').value;
+const geworfen = () => (test?.mitBoard ? trefferNr : wuerfe.length);
+
+// Die große Zeile oben: aus 3 m muss klar sein, ob der nächste Pfeil zählt
+function ansage() {
+  const n = geworfen();
+  const soll = test?.ziele.length;
+  const film = ausDatei && !video.paused;
+  const [text, art] = n >= soll ? ['Wird ausgewertet …', '']
+    : film ? ['Video läuft', '']
+      : HINWEIS[zustand] ? [HINWEIS[zustand][0], 'gestoert'] // gehört zum roten Hinweis darunter, deshalb vor der Webcam
+      : !video.srcObject ? (kameraFehler ? ['Webcam geht nicht', 'gestoert'] : ['Webcam ist aus', ''])
+        : zustand === 'ohne' || zustand === 'bereit' ? ['Bereit, wirf', 'bereit']
+          : ZUSTAND[zustand];
+  schreibe('test', text);
+  $('test').className = art;
+  $('status').className = kameraFehler && 'fehler';
+  $('person').disabled = !!test; // ein Wechsel würde den Test beenden
+  $('personweg').disabled = !!test || personen.length < 2;
+  schreibe('zielgross', zielJetzt());
+  schreibe('pfeilnr', test ? Math.min(n + 1, soll) : n + 1);
+  schreibe('pfeilvon', test ? 'von ' + soll : '');
+  schreibe('testknopf', !test ? 'Test starten' : test.art === 'warm' ? 'Weiter zum Messen' : 'Test auswerten');
+  $('einheit').hidden = !(einheit && test);
+  schreibe('einheit', einheit?.text ?? '');
+  $('testknopf').classList.toggle('haupt', !test);
+  schreibe('neu', !test ? 'Neue Serie' : einheit ? 'Einheit abbrechen' : 'Test abbrechen');
+  $('seite-werfen').classList.toggle('laeuft', !!test);
+  $('seite-werfen').classList.toggle('film', !!video.srcObject || ausDatei);
+}
+
+async function testStarten() {
+  if (!video.srcObject) await starten();
+  if (!video.srcObject) return; // Kamera ging nicht an, der Grund steht im Status
+  neueSerie();
+  const art = $('art').value;
+  if (art === 'einheit') {
+    if (!boardDa) return alert('Für die geführte Einheit braucht es Autodarts.');
+    einheit = { ziel: $('ziel').value, nr: 0 };
+    schrittStarten();
+    return;
+  }
+  einheit = null;
+  test = { art, mitBoard: boardDa, ziele: art === 'runde' ? RUNDE.flatMap((z) => [z, z, z]) : Array(+art).fill($('ziel').value) };
+  anzeigen();
+}
+
+// ---- Geführte Einheit ---- Vier Schritte, jeder wird wie ein Test gespeichert
+let einheit = null;
+const AUFWAERMEN = 15;
+
+function schrittStarten(davor = []) {
+  const { nr, ziel, ueben } = einheit;
+  const wie = nr === 0 ? 'warm' : nr === 1 ? '30' : ueben.ziel === 'Runde' ? 'runde' : '21';
+  const ziele = wie === 'runde' ? RUNDE.flatMap((z) => [z, z, z]) : Array(nr === 0 ? AUFWAERMEN : +wie).fill(nr < 2 ? ziel : ueben.ziel);
+  neueSerie();
+  test = { art: wie, mitBoard: true, ziele };
+  einheit.text = `Schritt ${nr + 1} von 4: ` + ['Aufwärmen, zählt nicht fürs Urteil.', 'Messen.', `Üben. ${ueben?.grund}`, `Üben, zweiter Durchgang. ${ueben?.grund}`][nr];
+  sagen([...davor, ...[
+    ['Aufwärmen.', feldGesagt(ziel)],
+    ['Jetzt wird gemessen.', feldGesagt(ziel)],
+    ['Jetzt üben.', ...(ueben?.ansage ? [ueben.ansage] : []), ...(ueben?.ziel === 'Runde' ? [] : [feldGesagt(ueben?.ziel ?? ziel)])],
+    ['Zweiter Durchgang.'],
+  ][nr]]);
+  anzeigen();
+}
+
+function schrittWeiter(fertig, davor) {
+  if (einheit.nr === 1) Object.assign(einheit, { messung: fertig, ueben: schwaeche(meine(), einheit.ziel) });
+  if (++einheit.nr < 4) return schrittStarten(davor);
+  const { messung } = einheit;
+  einheit = null;
+  anzeigen();
+  ansehen(messung);
+  sagen([...davor, 'Einheit fertig.']);
+}
+
+function testPruefen() {
+  ansage();
+  if (test && geworfen() >= test.ziele.length && !offen.length) testBeenden();
+}
+
+function testBeenden() {
+  // Bewegungen ohne Treffer sind Fehlwürfe der Erkennung (Trinken, Winken), Pfeile zählt Autodarts
+  const liste = test.mitBoard ? wuerfe.filter((w) => w.treffer) : wuerfe;
+  // Als Hintergrund dient das Standbild des besten Wurfs
+  const beste = liste.filter((w) => fotos.has(w)).sort((a, b) => (a.treffer?.abstand ?? 1e9) - (b.treffer?.abstand ?? 1e9))[0];
+  const fertig = {
+    datum: new Date().toISOString(), art: test.art, ziel: test.art === 'runde' ? 'Runde' : test.ziele[0], wuerfe: liste,
+    foto: beste && { bild: fotos.get(beste), nr: liste.indexOf(beste), b: video.videoWidth, h: video.videoHeight },
+  };
+  if (liste.length < 6 && test.art !== 'warm') return alert('Für eine Auswertung braucht es mindestens 6 Würfe. Der Test läuft weiter.');
+  const davor = einheit && liste.length ? rundeGesagt(liste, Math.min(3, liste.length), best) : [];
+  const tipp = testAuswerten(liste, best, person.oberarm).tipps[0]; // vor dem Ablegen, danach zählt dieser Test schon zum Bestbereich
+  wuerfe = []; // gehört jetzt zum Test, sonst würde neueSerie() sie doppelt sichern
+  neueSerie();
+  if (liste.length >= 3) ablegen(fertig); // abgekürztes Aufwärmen kann leer sein
+  if (einheit) return schrittWeiter(fertig, davor);
+  ansehen(fertig);
+  sagen(['Test fertig.', ...schnittGesagt(liste), tipp?.ansage ?? OHNE_TIPP]);
+}
+
+// Auch freies Werfen und abgebrochene Tests zählen für den Bestbereich
+function serieSichern() {
+  const liste = wuerfe.filter((w) => w.treffer);
+  wuerfe = [];
+  if (liste.length < 3) return;
+  const ziele = new Set(liste.map((w) => w.treffer.ziel));
+  const her = performance.now() - (liste.at(-1).t ?? performance.now()); // seit dem letzten Wurf, nicht seit dem Speichern
+  ablegen({ datum: new Date(Date.now() - Math.max(0, her)).toISOString(), art: test?.art === 'warm' ? 'warm' : 'frei', ziel: ziele.size > 1 ? 'Runde' : [...ziele][0], wuerfe: liste });
+}
+
+function ablegen(eintrag) {
+  const { noten } = testAuswerten(eintrag.wuerfe);
+  Object.assign(eintrag, { person: person.name, arm: person.arm, oberarm: person.oberarm });
+  eintrag.wuerfe = eintrag.wuerfe.map((w, i) => ({ ...w, note: noten[i] }));
+  tests.push(eintrag);
+  // Beim Schließen der Seite wird die Datenbank nicht mehr sicher fertig, localStorage schreibt sofort
+  try { localStorage.setItem('dart-neu-' + eintrag.datum, JSON.stringify(eintrag)); } catch {}
+  speichern([eintrag]);
+}
+
+// Nimmt Einträge dazu, die hier noch fehlen: aus einem zweiten offenen Fenster oder einer Sicherungsdatei
+function dazunehmen(liste) {
+  const da = new Set(tests.map((t) => t.datum));
+  const neue = liste.filter((t) => !da.has(t.datum) && da.add(t.datum));
+  for (const t of neue) {
+    if (t.person == null) Object.assign(t, { person: person.name, arm: person.arm, oberarm: person.oberarm }); // aus der Zeit vor den Personen
+    if (!personen.some((p) => p.name === t.person)) {
+      const { arm = '12', oberarm = '30' } = neue.findLast((x) => x.person === t.person);
+      personen.push({ name: t.person, arm, oberarm });
+    }
+    // Vor dem 30.12.2026, 15:45 Uhr hatten Fehlwürfe neben der Scheibe noch keinen Abstand
+    for (const { treffer: x } of t.wuerfe) if (x?.feld[0] === 'M' && x.abstand == null && x.dx != null) x.abstand = Math.hypot(x.dx, x.dy);
+  }
+  tests.push(...neue);
+  tests.sort((a, b) => a.datum.localeCompare(b.datum));
+  return neue;
+}
+
+// ---- Speicher ---- IndexedDB, ein Eintrag je Test. localStorage fasste nur rund 5 MB.
+const datenbank = new Promise((gut, nein) => {
+  const a = indexedDB.open('dartwurf', 1);
+  a.onupgradeneeded = () => { a.result.createObjectStore('tests', { keyPath: 'datum' }); a.result.createObjectStore('sonst'); };
+  a.onsuccess = () => gut(a.result);
+  a.onerror = () => nein(a.error);
+});
+
+async function lager(name, art, tun) {
+  const t = (await datenbank).transaction(name, art);
+  const r = tun(t.objectStore(name));
+  return new Promise((gut, nein) => { t.oncomplete = () => gut(r?.result); t.onerror = t.onabort = () => nein(t.error); });
+}
+
+let schlange = Promise.resolve(); // nacheinander, zwei Schreiber auf dieselbe Datei gehen nicht
+
+// Schreibt nur, was sich geändert hat, ein zweites offenes Fenster verliert dadurch nichts
+function speichern(geaendert = [], weg) {
+  if (weg) {
+    tests = tests.filter((t) => t.person !== weg.name);
+    personen.splice(personen.indexOf(weg), 1);
+    person = personen[0];
+  }
+  personZeigen();
+  best = bestbereich(meine());
+  return (schlange = schlange.then(async () => {
+    const tage = geaendert.map((t) => t.datum);
+    await lager('tests', 'readwrite', (l) => {
+      for (const t of geaendert) l.put(t);
+      if (weg) l.openCursor().onsuccess = (ev) => {
+        const c = ev.target.result;
+        if (!c) return;
+        if (c.value.person === weg.name) { tage.push(c.key); c.delete(); }
+        c.continue();
+      };
+    });
+    for (const t of geaendert) localStorage.removeItem('dart-neu-' + t.datum);
+    // Standbilder sind groß und kosten beim Start Zeit, die letzten 100 reichen
+    const alt = tests.filter((t) => t.foto).slice(0, -100);
+    if (alt.length) await lager('tests', 'readwrite', (l) => alt.forEach((t) => { delete t.foto; l.put(t); }));
+    await protokollieren(tage);
+  }).catch(() => alert('Die Würfe konnten nicht gespeichert werden. Bitte „Alles als Datei sichern“ benutzen.')));
+}
+
+async function laden() {
+  dazunehmen(await lager('tests', 'readonly', (l) => l.getAll()));
+  // Aus localStorage: der alte Speicher (auch von einem noch offenen alten Fenster) und beim Schließen Gepuffertes
+  for (const k of Object.keys(localStorage).filter((k) => k === 'dart-tests' || k.startsWith('dart-neu-'))) {
+    const text = localStorage.getItem(k);
+    const neue = dazunehmen([JSON.parse(text)].flat());
+    await lager('tests', 'readwrite', (l) => neue.forEach((t) => l.put(t)));
+    localStorage.removeItem(k);
+    if (k === 'dart-tests') try { localStorage.setItem('dart-tests-alt', text); } catch {} // Kopie zur Sicherheit
+  }
+  navigator.storage?.persist?.();
+}
+
+// ---- Protokollordner ---- Je Tag (Datum nach Weltzeit) eine Datei, gleiches Format wie die Sicherung
+let ordner = null;
+const RECHT = { mode: 'readwrite' };
+
+// In der Android-App gibt es einen festen Ordner, dort muss nichts gewählt werden
+const appOrdner = window.App && {
+  name: 'Dokumente/Dartwurfanalyse',
+  queryPermission: async () => 'granted',
+  requestPermission: async () => 'granted',
+  getFileHandle: async (n) => ({ createWritable: async () => {
+    let t = '';
+    return { write: async (s) => { t += s; }, close: async () => { if (!App.schreiben(n, t)) throw new Error('nicht geschrieben'); } };
+  } }),
+};
+
+async function protokollStand(stand) {
+  const knopf = $('protokoll');
+  const waehlbar = !!window.showDirectoryPicker && !appOrdner;
+  knopf.hidden = !(waehlbar || appOrdner) || stand === 'ok';
+  knopf.dataset.stand = stand;
+  knopf.textContent = { keiner: 'Ordner wählen', fragen: 'Protokoll erlauben', fehler: 'Protokoll schreibt nicht' }[stand] ?? '';
+  $('ordnerstand').textContent = !(waehlbar || appOrdner) ? 'Dieser Browser kann nicht in einen Ordner schreiben.'
+    : stand === 'ok' ? `Schreibt nach „${ordner.name}“, zuletzt ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr.`
+    : stand === 'keiner' ? 'Noch kein Ordner gewählt, die Würfe liegen nur in diesem Browser.'
+    : `In den Ordner „${ordner.name}“ wird gerade nicht geschrieben. Oben auf „${knopf.textContent}“ tippen.`;
+  $('ordnerwahl').hidden = !waehlbar;
+}
+
+async function protokollieren(daten) {
+  if (!ordner) return protokollStand('keiner');
+  try {
+    if (await ordner.queryPermission(RECHT) !== 'granted') return protokollStand('fragen');
+    for (const tag of new Set(daten.map((d) => d.slice(0, 10)))) {
+      const liste = await lager('tests', 'readonly', (l) => l.getAll(IDBKeyRange.bound(tag, tag + '\uffff')));
+      const datei = await (await ordner.getFileHandle(`dart-${tag}.json`, { create: true })).createWritable();
+      await datei.write(JSON.stringify(liste.map(({ foto, ...t }) => t)));
+      await datei.close();
+    }
+    protokollStand('ok');
+  } catch {
+    protokollStand('fehler');
+  }
+}
+const allesProtokollieren = () => (schlange = schlange.then(async () => protokollieren(await lager('tests', 'readonly', (l) => l.getAllKeys()))));
+
+const istSicherung = (liste) => Array.isArray(liste) && liste.every((t) => typeof t?.datum === 'string' && ['string', 'undefined'].includes(typeof t.person) && Array.isArray(t.wuerfe) && (!t.foto || String(t.foto.bild).startsWith('data:image/')));
+
+// Liest Einträge ein und gibt zurück, welche neu waren
+function uebernehmen(liste) {
+  if (!istSicherung(liste)) throw new Error('keine Sicherung dieser Seite');
+  const neue = dazunehmen(liste);
+  // In einem frischen Browser bleibt sonst ein leerer „Spieler 1“ übrig
+  const leer = personen.findIndex((p) => p.name === 'Spieler 1' && !tests.some((t) => t.person === p.name));
+  if (leer >= 0 && personen.length > 1) personen.splice(leer, 1);
+  if (!personen.includes(person)) person = personen[0];
+  return neue;
+}
+
+// Was schon im Ordner liegt, wird zuerst eingelesen, damit nichts überschrieben wird
+$('ordnerwahl').onclick = async () => {
+  let wahl;
+  try { wahl = await showDirectoryPicker({ id: 'dart', ...RECHT }); } catch { return; }
+  let name = '';
+  try {
+    const neue = [];
+    for await (const [n, eintrag] of wahl.entries()) {
+      if (!/^dart-\d{4}-\d\d-\d\d\.json$/.test(n)) continue;
+      name = n;
+      neue.push(...uebernehmen(JSON.parse(await (await eintrag.getFile()).text())));
+    }
+    name = '';
+    ordner = wahl;
+    await lager('sonst', 'readwrite', (l) => l.put(wahl, 'ordner'));
+    await speichern(neue);
+    await allesProtokollieren();
+    anzeigen();
+    seiteZeigen();
+  } catch (f) {
+    alert(`${name ? name + ' ließ sich nicht lesen. ' : ''}Der Ordner wurde nicht übernommen: ${f.message}`);
+  }
+};
+$('protokoll').onclick = async () => {
+  if ($('protokoll').dataset.stand === 'keiner') { location.hash = '#einstellungen'; return; }
+  await ordner.requestPermission(RECHT);
+  allesProtokollieren();
+};
+
+function punkt(titel, text) {
+  const li = document.createElement('li');
+  li.append(titel);
+  if (text) li.append(Object.assign(document.createElement('span'), { textContent: text }));
+  return li;
+}
+
+function ergebnisZeigen(t) {
+  const davor = meine().filter((x) => x.datum < t.datum);
+  const e = testAuswerten(t.wuerfe, bestbereich(davor), t.oberarm);
+  const gleiche = davor.filter((x) => x.art === t.art && x.ziel === t.ziel).map((x) => testAuswerten(x.wuerfe));
+  const v = gleiche.at(-1);
+  // Bei vielen Tests kommt ein „Bestwert“ von allein, der übliche Bereich sagt mehr
+  const kreise = gleiche.map((x) => x.streukreis).filter((x) => x != null).sort((a, b) => a - b);
+  const anteil = (q) => zahl(kreise[Math.round(q * (kreise.length - 1))]);
+  const worin = t.ziel === 'Runde' ? 'im richtigen Feld' : t.ziel === 'Bull' ? 'im Bull' : 'in der ' + t.ziel.slice(1);
+  $('kopf').textContent = e.imFeld == null ? `${e.pfeile} Würfe, ${e.gewertet ? 'zu wenig für eine Auswertung' : 'ohne Treffer'}` : `${e.imFeld} von ${e.gewertet} ${worin}`;
+  $('unterzeile').textContent = `${person.name} · ${new Date(t.datum).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`;
+  $('eckwerte').replaceChildren(...[
+    e.imFeld != null && ['Genau getroffen', e.genau],
+    e.schnitt != null && ['Im Schnitt daneben', mm(e.schnitt)],
+    e.imFeld != null && ['Streukreis', mm(e.streukreis), kreise.length >= 5 ? `üblich für dich: ${anteil(0.1)}–${anteil(0.9)} mm` : kreise.length ? `vorher ${mm(v.streukreis)}` : ''],
+    // Klassen aus Jansenberger, Darts-Sport: 99 Pfeile auf die 20 oder 19, jeder Pfeil im Feld zählt
+    t.art === '99' && ['T20', 'T19'].includes(t.ziel) && e.gewertet >= 95 && ['Vergleich', ['unter 60', 'ab 60', 'ab 70', 'ab 80'][Math.max(0, Math.min(3, Math.floor(e.imFeld / 10) - 5))], 'von 99, beste von vier Klassen: ab 80'],
+    e.ohneBewegung && ['Arm nicht erfasst', e.ohneBewegung + '-mal'],
+  ].filter(Boolean).map(([name, zahlwert, dazu]) => {
+    const [div, dt, dd] = ['div', 'dt', 'dd'].map((x) => document.createElement(x));
+    dt.textContent = name;
+    dd.append(zahlwert, ...(dazu ? [Object.assign(document.createElement('small'), { textContent: dazu })] : []));
+    div.append(dt, dd);
+    return div;
+  }));
+  $('tipps').replaceChildren(...(e.tipps.length ? e.tipps.map((x) => punkt(x.titel, x.text))
+    : [punkt('Nichts sticht deutlich heraus.', 'Mit 30 oder 60 Pfeilen lassen sich auch kleinere Schwächen erkennen.')]));
+  $('schlecht').replaceChildren(...(e.schlecht.length ? e.schlecht.map((w) => punkt(`Pfeil ${w.nr}: ${feldText(w.feld)}, ${mm(w.abstand)} daneben`,
+    !w.erfasst ? 'Arm nicht erfasst.' : w.anders.length ? w.anders.join('. ') + '.' : 'Der Arm sah aus wie bei guten Würfen. Vermutlich lag es am Loslassen oder an der Seite, das sieht die Kamera nicht.'))
+    : [punkt(e.imFeld == null ? 'Ohne Autodarts nicht zu beurteilen.' : 'Kein Wurf fiel deutlich ab.')]));
+  $('konstanz').replaceChildren(...e.konstanz.map((k) => {
+    const alt = v?.konstanz.find((x) => x.k === k.k);
+    const tr = zeile([k.name, wert(k, k.typisch), k.urteil, '± ' + wert(k, k.streuung), alt ? '± ' + wert(k, alt.streuung) : '–', k.bereich ? bereichText(k, k.bereich) : '–', k.bereich ? zahl(100 * k.dort) + ' %' : '–']);
+    tr.cells[2].className = { konstant: 'gut', schwankt: 'mittel' }[k.urteil] ?? 'schlecht';
+    return tr;
+  }));
+  listeZeigen('einzeln', t.wuerfe, e.noten);
+  trefferbild(t.wuerfe, e);
+  bahnenbild(t, e);
+  grenzenbild(t, e);
+}
+
+const GUT = '#0aac23';
+const SCHLECHT = '#dc3c3d';
+const FARBE = { gut: GUT, mittel: '#a9b4bc', schlecht: SCHLECHT };
+const RANG = { mittel: 1, gut: 2, schlecht: 3 }; // Zeichenreihenfolge, schlechte Würfe liegen oben
+function el(name, attr, text) {
+  const x = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [k, w] of Object.entries(attr)) x.setAttribute(k, w);
+  if (text != null) x.textContent = text;
+  return x;
+}
+
+const MITTEL = '#3d8bff';
+let spielt = 0; // laufende Wiedergabe
+
+function bahnenbild(t, e) {
+  const svg = $('bahnen');
+  const phase = $('phase');
+  const alle = t.wuerfe.map((w, i) => ({ ...w, nr: i + 1, note: e.noten[i] ?? 'mittel' })).filter((w) => w.bahn).map((w) => ({ ...w, um: w.um ?? 0, weg: gleichmaessig(w.bahn, w.um) }));
+  const mitAus = alle.some((w) => w.um); // Würfe von früher haben nur den Weg nach vorn
+  cancelAnimationFrame(spielt);
+  $('abspielen').textContent = 'Abspielen';
+  svg.closest('figure').hidden = !alle.length;
+  if (!alle.length) return; // Tests von vor dem 30.12.2026, 15:30 Uhr haben noch keine Armbahnen
+  $('zeige').replaceChildren(new Option('Alle Würfe', ''), new Option('Nur das Mittel', '0'),
+    ...alle.map((w) => new Option(`Pfeil ${w.nr}${w.treffer ? `: ${feldText(w.treffer.feld)}, ${w.note}` : ''}`, w.nr)));
+  phase.value = phase.max;
+  const ebene = el('g', {});
+  svg.replaceChildren(...(t.foto ? [el('image', { href: t.foto.bild, width: t.foto.b, height: t.foto.h })] : []), ebene);
+  const foto = t.wuerfe[t.foto?.nr];
+  const [bezug] = foto?.bahn ? foto.bahn[foto.um ?? 0] : alle[0].bahn[alle[0].um];
+  const lagen = alle.map((w) => lageImBild(w.bahn, w.um));
+  const typisch = (k) => median(lagen.map((l) => l[k]));
+  const { b: breit = Infinity, h: hoch = Infinity } = t.foto ?? {};
+  alle.sort((x, y) => RANG[x.note] - RANG[y.note]);
+
+  const zeichnen = () => {
+    const gerade = $('ausrichten').checked;
+    const versatz = (w) => (gerade ? [bezug[0] - w.bahn[w.um][0][0], bezug[1] - w.bahn[w.um][0][1]] : [0, 0]);
+    // Ausschnitt rund um die Arme aller Würfe, mit etwas Rand und nicht größer als das Bild
+    const q = alle.flatMap((w) => w.bahn.flat().map((p) => [p[0] + versatz(w)[0], p[1] + versatz(w)[1]]));
+    const [alleX, alleY] = [q.map((p) => p[0]), q.map((p) => p[1])];
+    const [x0, x1, y0, y1] = [Math.min(...alleX), Math.max(...alleX), Math.min(...alleY), Math.max(...alleY)];
+    const vb = Math.min(breit, hoch * 1.5, 1.4 * Math.max(x1 - x0, 1.5 * (y1 - y0)));
+    const vh = vb / 1.5;
+    svg.setAttribute('viewBox', [Math.max(0, Math.min(breit - vb, (x0 + x1 - vb) / 2)), Math.max(0, Math.min(hoch - vh, (y0 + y1 - vh) / 2)), vb, vh].join(' '));
+    const k = vb / 1000; // Strichstärken gelten für 1000 Einheiten Breite
+    const bis = +phase.value;
+    const einer = alle.find((w) => w.nr === +$('zeige').value);
+    const linie = (punkte, attr) => el('polyline', { points: punkte.join(' '), fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...attr });
+    const zeichne = (weg, { farbe, dick, rand, name, schrift, strich, arm }) => {
+      const ganz = weg.map((x) => x[2]);
+      const um = mitAus ? 20 : 0; // hinterster Punkt: davor Ausholen (gepunktet), danach Wurf
+      const hand = ganz.slice(um, Math.max(um, bis) + 1);
+      const [x, y] = ganz[bis];
+      const punkte = { 'stroke-dasharray': `${1 * k} ${(dick + 5) * k}` };
+      const g = el('g', {});
+      g.append(el('title', {}, name), linie(weg[bis], { stroke: farbe, 'stroke-width': arm * k, opacity: dick > 4 ? 1 : 0.6 }),
+        ...(um ? [linie(ganz.slice(0, Math.min(um, bis) + 1), { stroke: farbe, 'stroke-width': (dick + 1) * k, ...punkte })] : []),
+        linie(hand, { stroke: rand, 'stroke-width': (dick + 3) * k, opacity: rand === '#fff' ? 0.9 : 0.35 }),
+        linie(hand, { stroke: farbe, 'stroke-width': dick * k, ...(strich && { 'stroke-dasharray': `${16 * k} ${11 * k}` }) }),
+        el('circle', { cx: x, cy: y, r: (dick + 3) * k, fill: farbe, stroke: rand, 'stroke-width': 2 * k }));
+      if (schrift) g.append(el('text', { x: x + 16 * k, y: y + 12 * k, 'font-size': 36 * k, 'stroke-width': 6 * k }, schrift));
+      return g;
+    };
+    const beste = besteBahnen(meine(), einer?.treffer?.ziel ?? t.ziel, mitAus);
+    $('abschnitt').textContent = !mitAus ? 'Wurf' : bis < 20 ? 'Ausholen' : bis > 20 ? 'Wurf' : 'Umkehrpunkt';
+    const lage = { x: gerade ? bezug[0] : typisch('x'), y: gerade ? bezug[1] : typisch('y'), l: typisch('l'), r: lagen[0].r };
+    ebene.replaceChildren(...($('zeige').value === '0' ? [] : einer ? [einer] : alle).map((w) => {
+      const schlecht = w.note === 'schlecht';
+      const [dx, dy] = versatz(w);
+      return zeichne(w.weg.map((arm) => arm.map(([x, y]) => [x + dx, y + dy])), { farbe: FARBE[w.note], dick: schlecht || einer ? 6 : w.note === 'mittel' ? 2 : 4, arm: 3, rand: '#000', strich: schlecht, schrift: schlecht || einer ? w.nr : '',
+        name: `Pfeil ${w.nr}${w.treffer ? `: ${feldText(w.treffer.feld)}, ${mm(w.treffer.abstand)} vom Ziel ${w.treffer.ziel}` : ''}` });
+    }), ...(beste.length ? [zeichne(mittelbahn(mitAus ? beste : beste.map((w) => ({ bahn: w.bahn.slice(w.um ?? 0) })), lage), { farbe: MITTEL, dick: 8, arm: 6, rand: '#fff', name: 'Mittel deiner besten Würfe' })] : []));
+    $('mitteltext').textContent = beste.length ? `Mittel deiner ${beste.length} besten Würfe auf ${beste[0].treffer.ziel}${mitAus ? '' : ' (Test noch ohne Ausholen aufgezeichnet)'}`
+      : `Mittel: gibt es ab 5 erfassten Würfen${mitAus ? ' mit Ausholen' : ''} auf dasselbe Ziel`;
+  };
+  $('ausrichten').onchange = $('zeige').onchange = zeichnen;
+  const stopp = () => { cancelAnimationFrame(spielt); spielt = 0; $('abspielen').textContent = 'Abspielen'; };
+  phase.oninput = () => { stopp(); zeichnen(); };
+  $('abspielen').onclick = () => {
+    if (spielt) return stopp();
+    $('abspielen').textContent = 'Anhalten';
+    let von = null;
+    const dauer = mitAus ? 4000 : 2500;
+    const bild = (jetzt) => {
+      von ??= jetzt - (+phase.value < +phase.max ? (phase.value / phase.max) * dauer : 0); // Zeitlupe, geht nach dem Anhalten weiter
+      phase.value = Math.min(1, (jetzt - von) / dauer) * phase.max;
+      zeichnen();
+      if (jetzt - von < dauer) spielt = requestAnimationFrame(bild); else stopp();
+    };
+    spielt = requestAnimationFrame(bild);
+  };
+  zeichnen();
+}
+
+function trefferbild(liste, e) {
+  const h = liste.map((w, i) => ({ ...w.treffer, nr: i + 1, note: e.noten[i] })).filter((t) => t.abstand != null);
+  $('bild').replaceChildren();
+  $('bild').parentElement.hidden = !e.mitte;
+  if (!e.mitte) return;
+  const max = Math.max(50, ...h.map((t) => t.abstand)) * 1.08;
+  const X = (v) => 230 + (v / max) * 222;
+  const Y = (v) => 230 - (v / max) * 222;
+  const schritt = max > 130 ? 50 : 25;
+  for (let r = schritt; r <= max; r += schritt) {
+    $('bild').append(el('circle', { cx: 230, cy: 230, r: (r / max) * 222, fill: 'none', stroke: 'var(--linie)' }),
+      el('text', { x: 230, y: Y(r) - 4, 'text-anchor': 'middle', class: 'leise' }, r + ' mm'));
+  }
+  $('bild').append(el('path', { d: 'M222 230H238M230 222V238', stroke: 'var(--text)', 'stroke-width': 2 }));
+  for (const t of [...h].sort((a, b) => RANG[a.note] - RANG[b.note])) {
+    const g = el('g', {});
+    const links = X(t.dx) > 420;
+    g.append(el('title', {}, `Pfeil ${t.nr}: ${feldText(t.feld)}, ${mm(t.abstand)} vom Ziel ${t.ziel}`),
+      el('circle', { cx: X(t.dx), cy: Y(t.dy), r: 12, fill: 'transparent' }),
+      el('circle', { cx: X(t.dx), cy: Y(t.dy), r: t.note === 'mittel' ? 4 : 5, ...(t.note === 'mittel' ? { fill: 'var(--bg)', stroke: FARBE.mittel } : { fill: FARBE[t.note], stroke: 'var(--bg)', 'paint-order': 'stroke' }), 'stroke-width': 2 }));
+    if (t.note === 'schlecht') g.append(el('text', { x: X(t.dx) + (links ? -9 : 9), y: Y(t.dy) + 5, 'text-anchor': links ? 'end' : 'start' }, t.nr));
+    $('bild').append(g);
+  }
+  $('bild').append(el('circle', { cx: X(e.mitte.x), cy: Y(e.mitte.y), r: 9, fill: 'none', stroke: 'var(--akzent)', 'stroke-width': 3, 'pointer-events': 'none' }));
+}
+
+function zaehltZeigen() {
+  const z = wasZaehlt(meine());
+  const ab = 200; // darunter gehen auch echte Zusammenhänge im Zufall unter
+  const da = z.werte.filter((d) => d.r > 0).sort((a, b) => b.r - a.r);
+  const nicht = z.werte.filter((d) => d.r <= 0).map((d) => d.name);
+  $('zaehlt').replaceChildren(...(z.pfeile < ab ? [punkt(`Noch ${ab - z.pfeile} Pfeile mit Bewegung, dann steht hier, welche Armwerte bei dir mit den Treffern zusammenhängen.`)] : [
+    ...da.map((d) => punkt(`${d.name}: Weichst du von deinem Üblichen ab, landet der Pfeil eher weiter weg.`, `${d.tipp ?? 'Nur zur Ansicht, der Wert läuft über das Loslassen hinaus.'} Der Zusammenhang ist ${d.r < 0.2 ? 'schwach' : d.r < 0.4 ? 'mittel' : 'stark'}.`)),
+    punkt(da.length ? 'Bei den anderen Werten ist kein Zusammenhang zu sehen.' : 'Bei keinem Armwert ist ein Zusammenhang mit den Treffern zu sehen.', `${nicht.join(', ')}. Gerechnet aus ${z.pfeile} Pfeilen. Kleine Einflüsse zeigen sich erst mit mehr.`),
+    ...(z.paare < 300 ? [] : [z.folge < -0.1 ? punkt('Nach einem Fehlwurf steuerst du zu stark dagegen.', 'Der nächste Pfeil landet dann auf der anderen Seite. Einfach wieder genauso aufs Ziel werfen.') : punkt('Nach einem Fehlwurf steuerst du nicht zu stark dagegen.', 'Gut so: einfach wieder aufs Ziel werfen.')]),
+  ]));
+}
+
+// Achse von unten nach oben: gibt y zu einem Wert und zeichnet drei Hilfslinien
+function achse(svg, B, H, min, max, nk) {
+  const y = (v) => 8 + (1 - (v - min) / (max - min || 1)) * (H - 30);
+  for (const v of [min, (min + max) / 2, max]) svg.append(el('line', { x1: 40, x2: B, y1: y(v), y2: y(v), stroke: 'var(--linie-fein)' }), el('text', { x: 34, y: y(v) + 4, 'text-anchor': 'end' }, zahl(v, max - min < 5 ? nk : 0)));
+  return y;
+}
+const punktForm = (note, x, y) => note === 'schlecht' ? el('path', { d: `M${x} ${y - 6}l6 6-6 6-6-6z`, fill: SCHLECHT })
+  : el('circle', { cx: x, cy: y, r: 4.5, ...(note === 'gut' ? { fill: GUT } : { fill: 'var(--bg)', stroke: FARBE.mittel, 'stroke-width': 2 }) });
+
+// Jeder Wert dieses Tests Pfeil für Pfeil, dahinter der Bereich der besten Würfe von davor
+function grenzenbild(t, e) {
+  const feld = $('grenzen');
+  const da = e.konstanz.filter((k) => k.bereich);
+  $('grenzentext').textContent = da.length
+    ? 'Grünes Band: so warf dein Arm bei deinen besten Würfen (nächste 15 % am Ziel) vor diesem Test. Jeder Punkt ein Pfeil: grün = gut, Ring = mittel, rote Raute = schlecht.'
+    : 'Die Grenzen gibt es, sobald vor diesem Test 40 Würfe mit Treffer und Bewegung gespeichert sind.';
+  feld.replaceChildren(...da.map(() => document.createElement('div')));
+  da.forEach((k, i) => {
+    const kasten = feld.children[i];
+    const p = t.wuerfe.map((w, j) => ({ v: w[k.k], nr: j + 1, note: e.noten[j] ?? 'mittel' })).filter((x) => x.v != null);
+    const h = document.createElement('h3');
+    h.append(k.name, Object.assign(document.createElement('small'), { textContent: `Bestbereich ${bereichText(k, k.bereich)}, ${p.filter((x) => lage(k, x.v, k.bereich) === 0).length} von ${p.length} darin` }));
+    kasten.append(h);
+    const B = kasten.clientWidth || 340, H = 140;
+    const werte = [...p.map((x) => x.v), k.bereich.von, k.bereich.bis];
+    const rand = (Math.max(...werte) - Math.min(...werte)) * 0.08 || 1;
+    const min = k.offen === 'unten' ? 0 : Math.max(0, Math.min(...werte) - rand), max = Math.max(...werte) + rand;
+    const svg = el('svg', { viewBox: `0 0 ${B} ${H}`, role: 'img', 'aria-label': `${k.name} je Pfeil im Vergleich zum Bestbereich` });
+    const y = achse(svg, B, H, min, max, k.n);
+    const oben = y(k.offen === 'oben' ? max : k.bereich.bis), unten = y(k.offen === 'unten' ? min : k.bereich.von);
+    svg.prepend(el('rect', { x: 40, width: B - 40, y: oben, height: Math.max(2, unten - oben), fill: GUT, opacity: 0.18 }));
+    const x = (nr) => 48 + ((nr - 1) / Math.max(1, t.wuerfe.length - 1)) * (B - 56);
+    for (const q of p) {
+      const g = el('g', {});
+      g.append(el('title', {}, `Pfeil ${q.nr}: ${mitWert(k, q.v)}`), punktForm(q.note, x(q.nr), y(q.v)));
+      svg.append(g);
+    }
+    svg.append(el('text', { x: 40, y: H - 4 }, 'Pfeil 1'), el('text', { x: B, y: H - 4, 'text-anchor': 'end' }, 'Pfeil ' + t.wuerfe.length));
+    kasten.append(svg);
+  });
+}
+
+// ---- Tagebuch ---- Entsteht von allein aus den Tests
+const datumText = (tag, jahr = true) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', ...(jahr && { year: 'numeric' }) });
+const dauerText = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const anzahl = (l) => l.reduce((s, t) => s + t.wuerfe.length, 0);
+const dauer = (l) => einheiten(l).reduce((s, e) => s + e.bis - e.von, 0);
+const GEFUEHL = ['lief gut', 'normal', 'zäh'];
+// Die Notiz hängt an einem Test des Tages, so ist sie in Sicherung und Protokollordner mit drin
+const notizVon = (liste) => liste.find((t) => t.notiz) ?? liste[0];
+
+function tagebuchZeigen() {
+  const tage = new Map();
+  for (const t of meine()) tage.set(tagVon(t), [...(tage.get(tagVon(t)) ?? []), t]);
+  $('tagebuchda').hidden = !tage.size;
+  $('tagebuchleer').textContent = tage.size ? '' : `Von ${person.name} gibt es noch keine Würfe. Das Tagebuch füllt sich beim Werfen von selbst.`;
+  if (!tage.size) return;
+  const je = {};
+  for (const t of meine()) for (const w of t.wuerfe) if (w.treffer?.abstand != null) je[w.treffer.ziel] = (je[w.treffer.ziel] ?? 0) + 1;
+  const ziele = Object.keys(je).sort((a, b) => je[b] - je[a]);
+  const wahl = ziele.includes($('formziel').value) ? $('formziel').value : ziele[0];
+  $('formziel').replaceChildren(...ziele.map((z) => new Option(z, z, false, z === wahl)));
+  formZeigen(tage);
+  kalenderZeigen(tage);
+  $('tage').replaceChildren(...[...tage].reverse().map(([tag, liste]) => tagZeigen(tag, liste)));
+  $('tage').firstChild.open = true;
+}
+$('formziel').onchange = tagebuchZeigen;
+
+function tagOeffnen(tag) {
+  const d = $('tag-' + tag);
+  d.open = true;
+  d.scrollIntoView({ block: 'start' });
+}
+
+// Je Trainingstag ein Wert mit Unsicherheit, dahinter die einzelnen Tests
+function formZeigen(tage) {
+  const ziel = $('formziel').value;
+  const alle = formtage(meine(), ziel);
+  const u = formUrteil(alle);
+  $('formsatz').textContent = !u.urteil ? `Noch ${u.fehlen} Trainingstag${u.fehlen === 1 ? '' : 'e'} auf ${ziel}, dann steht hier, ob du besser geworden bist.`
+    : u.urteil === 'besser' ? `Du bist besser geworden: Streukreis ${zahl(u.jetzt)} statt ${mm(u.anfang)}.`
+    : u.urteil === 'schlechter' ? `Zuletzt streust du mehr als am Anfang: ${zahl(u.jetzt)} statt ${mm(u.anfang)}.`
+    : `Noch kein sicherer Unterschied: am Anfang ${mm(u.anfang)}, zuletzt ${mm(u.jetzt)}.`;
+  $('formdazu').textContent = `Streukreis = wie eng deine Pfeile beieinander liegen, kleiner ist besser. Verglichen werden deine ersten und letzten ${FORMTAGE} Trainingstage, denn ein einzelner Test schwankt zu stark. Ein Tag zählt ab ${TAG_AB} Pfeilen auf dieses Ziel.`;
+  const feld = $('lang');
+  feld.replaceChildren();
+  $('langlegende').hidden = !alle.length;
+  if (!alle.length) return;
+  const p = alle.slice(-60); // mehr Tage passen nicht nebeneinander
+  const serien = p.map(({ tag }) => tage.get(tag).flatMap((t) => {
+    const x = t.wuerfe.map((w) => w.treffer).filter((x) => x?.abstand != null && x.ziel === ziel);
+    return x.length < 6 ? [] : [{ t, n: x.length, ...streukreis(x) }];
+  }));
+  const B = feld.clientWidth || 600, H = 230;
+  const werte = [...p.flatMap((d) => [d.streukreis - d.unsicher, d.streukreis + d.unsicher]), ...serien.flat().map((x) => x.streukreis)];
+  const min = Math.max(0, Math.floor(Math.min(...werte) * 0.09) * 10), max = Math.ceil(Math.max(...werte) / 10) * 10;
+  const svg = el('svg', { viewBox: `0 0 ${B} ${H}`, role: 'img', 'aria-label': `Streukreis auf ${ziel} je Trainingstag in Millimetern` });
+  const y = achse(svg, B, H, min, max, 0);
+  const breit = Math.min(260, (B - 52) / p.length);
+  const x = (i) => 48 + (i + 0.5) * breit;
+  svg.append(el('polyline', { points: p.map((d, i) => `${x(i)},${y(d.streukreis)}`).join(' '), fill: 'none', stroke: '#ffb84d', 'stroke-width': 1.5, opacity: 0.6 }));
+  p.forEach((d, i) => {
+    const halb = Math.max(2, breit * 0.4);
+    const g = el('g', { style: 'cursor:pointer' });
+    const neu = notizVon(tage.get(d.tag)).notiz?.neu;
+    g.append(el('title', {}, `${datumText(d.tag)}: Streukreis ${mm(d.streukreis)}, ± ${mm(d.unsicher)}, ${d.n} Pfeile${neu ? `. Neu: ${neu}` : ''}`),
+      el('rect', { x: x(i) - breit / 2, width: breit, y: 0, height: H - 20, fill: 'transparent' }),
+      el('rect', { x: x(i) - halb, width: 2 * halb, y: y(d.streukreis + d.unsicher), height: y(d.streukreis - d.unsicher) - y(d.streukreis + d.unsicher), fill: '#ffb84d', opacity: 0.25 }),
+      el('line', { x1: x(i) - halb, x2: x(i) + halb, y1: y(d.streukreis), y2: y(d.streukreis), stroke: '#ffb84d', 'stroke-width': 3 }),
+      ...(neu ? [el('path', { d: `M${x(i)} 0l6 6-6 6-6-6z`, fill: 'var(--text)' })] : []));
+    g.onclick = () => tagOeffnen(d.tag);
+    svg.append(g);
+    if (breit < 24) return; // zu eng für einzelne Tests
+    serien[i].forEach((s, j) => {
+      const k = el('g', { style: 'cursor:pointer' });
+      const cx = x(i) - halb + ((j + 0.5) / serien[i].length) * 2 * halb;
+      k.append(el('title', {}, `${wann(s.t)}, ${testName(s.t)}: Streukreis ${mm(s.streukreis)}`), el('circle', { cx, cy: y(s.streukreis), r: 10, fill: 'transparent' }),
+        el('circle', { cx, cy: y(s.streukreis), r: 3.5, fill: FARBE.mittel, stroke: 'var(--bg)', 'stroke-width': 1 }));
+      k.onclick = () => ansehen(s.t);
+      svg.append(k);
+    });
+  });
+  svg.append(el('text', { x: 48, y: H - 4 }, datumText(p[0].tag, false)), ...(p.length > 1 ? [el('text', { x: 48 + p.length * breit, y: H - 4, 'text-anchor': 'end' }, datumText(p.at(-1).tag, false))] : []));
+  feld.append(svg);
+}
+
+const STUFEN = ['#1f4478', '#2c66b8', '#3d8bff', '#a8cbff'];
+function kalenderZeigen(tage) {
+  const heute = new Date(); heute.setHours(12, 0, 0, 0);
+  const vor = (n) => { const d = new Date(heute); d.setDate(d.getDate() - n); return d; };
+  const wtag = (heute.getDay() + 6) % 7; // Montag = 0
+  const listeVor = (n) => tage.get(tagVon({ datum: vor(n) })) ?? [];
+  const wochen = Array.from({ length: 26 }, (_, i) => Array.from({ length: 7 }, (_, d) => (25 - i) * 7 + wtag - d)); // je Woche: vor wie vielen Tagen
+  const summe = wochen.map((w) => w.reduce((s, n) => s + anzahl(n < 0 ? [] : listeVor(n)), 0));
+  const jetzt = wochen.at(-1).filter((n) => n >= 0).map(listeVor).filter((l) => l.length);
+  const davor = summe.slice(-5, -1);
+  $('woche').textContent = `Diese Woche: ${summe.at(-1)} Pfeile an ${jetzt.length} Tag${jetzt.length === 1 ? '' : 'en'}${jetzt.length ? ', ' + dauerText(jetzt.reduce((s, l) => s + dauer(l), 0)) : ''}.`
+    + (davor.some(Boolean) ? ` In den vier Wochen davor im Schnitt ${zahl(mittel(davor))}.` : '');
+  const feld = $('kalender');
+  const B = Math.min(720, feld.clientWidth || 600), c = (B - 28) / 26, oben = 48;
+  const svg = el('svg', { viewBox: `0 0 ${B} ${oben + 20 + 7 * c}`, role: 'img', 'aria-label': 'Pfeile je Tag und Woche in den letzten 26 Wochen, dieselben Zahlen stehen unten in der Liste' });
+  svg.style.maxWidth = B + 'px';
+  const hoch = Math.max(...summe, 1);
+  ['Mo', '', 'Mi', '', 'Fr', '', 'So'].forEach((t, d) => svg.append(el('text', { x: 0, y: oben + 20 + (d + 0.5) * c + 4 }, t)));
+  wochen.forEach((w, i) => {
+    const x = 28 + i * c;
+    if (summe[i]) {
+      const balken = el('rect', { x, width: c - 2, y: oben - (summe[i] / hoch) * oben, height: (summe[i] / hoch) * oben, rx: 2, fill: FARBE.mittel });
+      balken.append(el('title', {}, `Woche ab ${datumText(tagVon({ datum: vor(w[0]) }))}: ${summe[i]} Pfeile`));
+      svg.append(balken);
+    }
+    const erster = w.find((n) => n >= 0 && vor(n).getDate() === 1);
+    if (erster != null) svg.append(el('text', { x, y: oben + 14 }, vor(erster).toLocaleDateString('de-DE', { month: 'short' })));
+    w.forEach((n, d) => {
+      if (n < 0) return;
+      const tag = tagVon({ datum: vor(n) });
+      const zahlTag = anzahl(listeVor(n));
+      const feldTag = el('rect', { x, y: oben + 20 + d * c, width: c - 2, height: c - 2, rx: 2, fill: zahlTag ? STUFEN[[60, 150, 300].filter((g) => zahlTag > g).length] : 'var(--flaeche)' });
+      feldTag.append(el('title', {}, `${datumText(tag)}: ${zahlTag ? zahlTag + ' Pfeile' : 'kein Training'}`));
+      if (zahlTag) { feldTag.style.cursor = 'pointer'; feldTag.onclick = () => tagOeffnen(tag); }
+      svg.append(feldTag);
+    });
+  });
+  feld.replaceChildren(svg);
+}
+
+function tagZeigen(tag, liste) {
+  const neu = (art, text = '', mehr = {}) => Object.assign(document.createElement(art), { textContent: text, ...mehr });
+  const d = neu('details', '', { id: 'tag-' + tag, className: 'tag' });
+  const kopf = neu('summary');
+  const teile = einheiten(liste);
+  const uhr = (ms) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const kopfZeigen = () => {
+    const { gefuehl, neu: was } = notizVon(liste).notiz ?? {};
+    kopf.replaceChildren(neu('b', datumText(tag)), neu('span', [`${anzahl(liste)} Pfeile`, `${uhr(teile[0].von)}–${uhr(teile.at(-1).bis)}`, gefuehl, was && `neu: ${was}`].filter(Boolean).join(' · ')));
+  };
+  const merken = (was) => { const t = notizVon(liste); t.notiz = { ...t.notiz, ...was }; speichern([t]); kopfZeigen(); };
+  const fuellen = () => {
+    const je = Map.groupBy(liste.flatMap((t) => t.wuerfe.map((w) => w.treffer)).filter((x) => x?.abstand != null), (x) => x.ziel);
+    const ziele = [...je].sort(([, a], [, b]) => b.length - a.length).map(([ziel, x]) => {
+      const k = x.length >= TAG_AB && streukreis(x);
+      const ab = k && Math.max(5, (2 * k.streukreis) / Math.sqrt(x.length)); // darunter ist der Versatz Zufall
+      const versatz = k && [Math.abs(k.mitte.x) > ab && `${mm(Math.abs(k.mitte.x))} zu weit ${k.mitte.x > 0 ? 'rechts' : 'links'}`, Math.abs(k.mitte.y) > ab && `${mm(Math.abs(k.mitte.y))} zu ${k.mitte.y > 0 ? 'hoch' : 'tief'}`].filter(Boolean).join(' und ');
+      return punkt(`${ziel}: ${x.length} Pfeile, ${zahl((100 * x.filter(zaehlt).length) / x.length)} % im Feld${k ? `, Streukreis ${mm(k.streukreis)}` : ''}`, versatz ? `Im Schnitt ${versatz}.` : '');
+    });
+    const ul = neu('ul'); ul.append(...ziele);
+    const leiste = neu('div', '', { className: 'leiste' });
+    const knoepfe = GEFUEHL.map((g) => neu('button', g, { onclick: () => { merken({ gefuehl: notizVon(liste).notiz?.gefuehl === g ? undefined : g }); druecken(); } }));
+    const druecken = () => knoepfe.forEach((k) => k.setAttribute('aria-pressed', notizVon(liste).notiz?.gefuehl === k.textContent));
+    druecken();
+    const label = neu('label', 'Was ist neu? (Griff, Darts, Stand)');
+    label.append(neu('input', '', { type: 'text', maxLength: 120, value: notizVon(liste).notiz?.neu ?? '', onchange: (ev) => merken({ neu: ev.target.value.trim() || undefined }) }));
+    leiste.append(...knoepfe, label);
+    const klappe = neu('details', '', { open: liste.length <= 6 });
+    const tabelle = neu('div', '', { className: 'tabelle' });
+    klappe.append(neu('summary', liste.length === 1 ? 'Der Test dazu' : `Alle ${liste.length} Tests und Serien`), tabelle);
+    tabelle.innerHTML = '<table class="links2"><thead><tr><th>Uhrzeit</th><th>Test</th><th>Im Feld</th><th>Abstand</th><th>Streukreis</th><th></th></tr></thead><tbody class="serien"></tbody></table>';
+    tabelle.querySelector('tbody').append(...liste.map((t) => {
+      const e = testAuswerten(t.wuerfe);
+      const tr = zeile([uhr(Date.parse(t.datum)), testName(t), e.imFeld == null ? '–' : `${zahl((100 * e.imFeld) / e.gewertet)} %`, mm(e.abstand), mm(e.streukreis), '']);
+      tr.lastChild.append(neu('button', 'Ansehen', { onclick: () => ansehen(t) }));
+      return tr;
+    }).reverse());
+    const inhalt = neu('div');
+    inhalt.append(neu('p', `${dauerText(dauer(liste))} mit kurzen Pausen, ${teile.length} Einheit${teile.length === 1 ? '' : 'en'}.`, { className: 'hinweis' }), ul, leiste, klappe);
+    d.append(inhalt);
+  };
+  d.addEventListener('toggle', () => { if (d.open && !d.children[1]) fuellen(); }); // erst beim Aufklappen, sonst rechnet die Seite nach Monaten lange
+  kopfZeigen();
+  d.append(kopf);
+  return d;
+}
+
+async function modellLaden() {
+  if (modell) return;
+  $('status').textContent = 'Bewegungserkennung wird vorbereitet, beim ersten Mal bis zu einer halben Minute …';
+  const { FilesetResolver, PoseLandmarker } = await import(MP + '/vision_bundle.mjs');
+  const wasm = await FilesetResolver.forVisionTasks(MP + '/wasm');
+  const neu = await PoseLandmarker.createFromOptions(wasm, {
+    // Am Handy bremst der Umweg über die Grafikeinheit: S25 Ultra 35 ms je Bild, auf dem Prozessor 28 ms (33 ms sind 30 Bilder/s)
+    baseOptions: { modelAssetPath: MODELL, delegate: /Android/i.test(navigator.userAgent) ? 'CPU' : 'GPU' }, runningMode: 'VIDEO', numPoses: 1,
+  });
+  // Das erste Bild richtet die Grafikkarte ein und blockiert die Seite, deshalb vor dem Kamerastart
+  await new Promise((r) => setTimeout(r, 50));
+  neu.detectForVideo(Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }), performance.now());
+  modell = neu;
+}
+
+function anhalten() {
+  lauf++;
+  video.srcObject?.getTracks().forEach((t) => t.stop());
+  video.srcObject = null;
+  video.pause();
+  $('start').textContent = 'Kamera starten';
+  $('bildrate').textContent = kameraFehler = '';
+}
+
+async function starten(datei) {
+  anhalten();
+  const meiner = lauf;
+  neueSerie();
+  ausDatei = !!datei;
+  bilder = [];
+  try {
+    await modellLaden(); // zuerst, sonst steht das Kamerabild während des Ladens
+    if (meiner !== lauf) return;
+    if (datei) {
+      URL.revokeObjectURL(video.src);
+      video.src = URL.createObjectURL(datei);
+    } else {
+      const id = $('kamera').value;
+      const strom = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: id ? { exact: id } : undefined, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+      });
+      if (meiner !== lauf) return strom.getTracks().forEach((t) => t.stop());
+      video.removeAttribute('src');
+      video.srcObject = strom;
+      $('start').textContent = 'Kamera stoppen';
+      kamerasListen(strom);
+    }
+    await video.play();
+    video.playbackRate = datei ? 0.25 : 1; // langsam abspielen, damit kein Bild ausfällt
+    video.requestVideoFrameCallback((n, m) => bild(n, m, meiner));
+  } catch (f) {
+    if (meiner !== lauf) return;
+    anhalten();
+    kameraFehler = KAMERAFEHLER[f.name] ?? (modell ? 'Fehler: ' + f.message : 'Die Bewegungserkennung ließ sich nicht laden. Ist der Laptop mit dem Internet verbunden?');
+    $('status').textContent = kameraFehler;
+    ansage();
+  }
+}
+
+async function kamerasListen(strom) {
+  const aktiv = strom.getVideoTracks()[0].getSettings().deviceId;
+  const alle = (await navigator.mediaDevices.enumerateDevices()).filter((g) => g.kind === 'videoinput');
+  $('kamera').replaceChildren(...alle.map((g, i) => new Option(g.label || 'Kamera ' + (i + 1), g.deviceId, false, g.deviceId === aktiv)));
+}
+
+function bild(now, meta, meiner) {
+  if (meiner !== lauf) return;
+  video.requestVideoFrameCallback((n, m) => bild(n, m, meiner));
+  if (seite() !== 'werfen') return; // beim Ansehen der Auswertung zählt keine Bewegung vor der Kamera
+  const t = ausDatei ? meta.mediaTime * 1000 : meta.captureTime ?? now;
+  const b = video.videoWidth;
+  const h = video.videoHeight;
+  if (ctx.canvas.width !== b || ctx.canvas.height !== h) Object.assign(ctx.canvas, { width: b, height: h });
+  ctx.clearRect(0, 0, b, h);
+
+  const punkte = modell.detectForVideo(video, performance.now()).landmarks[0];
+  const s = +$('arm').value; // 12/14/16 = rechts, 11/13/15 = links
+  const roh = punkte && [punkte[s], punkte[s + 2], punkte[s + 4]];
+  const da = !!roh && roh.every((p) => p.visibility >= SICHTBAR);
+  const pixel = roh?.map((p) => ({ x: p.x * b, y: p.y * h }));
+  mess = [...mess.filter((x) => t - x[0] < 4000 && x[0] < t), [t, roh ? winkel(...pixel) : null, roh ? Math.min(...roh.map((p) => p.visibility)) : 0]];
+  if (da) {
+    const arm = pixel;
+    malen(arm);
+    const lief = erkenner.start;
+    const wurf = erkenner.push(t, ...arm);
+    if (test && !lief && erkenner.start) { // Arm ist gerade gestreckt
+      stand = Object.assign(document.createElement('canvas'), { width: b, height: h });
+      stand.getContext('2d').drawImage(video, 0, 0);
+    }
+    if (wurf) {
+      if (test && stand) fotos.set(wurf, stand.toDataURL('image/jpeg', 0.7));
+      wuerfe.push(wurf); anzeigen(); testPruefen();
+    }
+  }
+  bilder = [...bilder.filter((x) => t - x < 1000 && x < t), t];
+  schreibe('status', da ? 'Arm erkannt' : 'Arm nicht vollständig im Bild');
+  schreibe('bildrate', `${bilder.length} Bilder/s${bilder.length < 15 ? ' (wenig, Netzteil anstecken)' : ''} · ${wuerfe.length} Würfe`);
+}
+
+function malen(arm) {
+  spur = [...spur, arm[2]].slice(-25);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const [pfad, farbe, dicke] of [[spur, '#ffb84d', 4], [arm, '#eef1f3', 8]]) {
+    ctx.strokeStyle = farbe;
+    ctx.lineWidth = dicke;
+    ctx.beginPath();
+    pfad.forEach((p) => ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+  }
+}
+
+// ---- Live-Scheibe ---- Einheit mm, Mitte 0/0. Die Felder sind grau, damit Grün und Rot nur bei den Würfen und am Rand etwas bedeuten.
+function feldring(i, innen, aussen, attr) {
+  const p = (r, grad) => [Math.sin((grad * Math.PI) / 180) * r, -Math.cos((grad * Math.PI) / 180) * r].map((x) => x.toFixed(2)).join(' ');
+  const [a, b] = [i * 18 - 9, i * 18 + 9];
+  return el('path', { d: `M${p(innen, a)}L${p(aussen, a)}A${aussen} ${aussen} 0 0 1 ${p(aussen, b)}L${p(innen, b)}A${innen} ${innen} 0 0 0 ${p(innen, a)}Z`, ...attr });
+}
+const RINGE = { T: [99, 107], D: [162, 170] };
+function scheibeBauen() {
+  const g = el('g', { class: 'felder' });
+  FELDER.forEach((nr, i) => {
+    const art = i % 2 ? 'hell' : 'dunkel';
+    g.append(feldring(i, 15.9, 99, { class: art }), feldring(i, 107, 162, { class: art }), feldring(i, 99, 107, { class: art + ' ring' }), feldring(i, 162, 170, { class: art + ' ring' }));
+    const w = (i * 18 * Math.PI) / 180;
+    g.append(el('text', { x: Math.sin(w) * 190, y: -Math.cos(w) * 190, class: 'zahl' }, nr));
+  });
+  g.append(el('circle', { r: 15.9, class: 'hell ring' }), el('circle', { r: 6.35, class: 'dunkel' }));
+  $('scheibe').replaceChildren(el('circle', { r: 216, class: 'leuchtrand' }), el('circle', { r: 210, class: 'grund' }), g, el('g', { id: 'zielfeld' }), el('g', { id: 'treffer' }));
+}
+
+function scheibeZeigen(noten) {
+  const ziel = zielJetzt();
+  $('zielfeld').replaceChildren(ziel === 'Bull' ? el('circle', { r: 15.9 }) : feldring(FELDER.indexOf(+ziel.slice(1)), ...RINGE[ziel[0]], {}));
+  const alle = wuerfe.map((w, i) => ({ ...w.treffer, nr: i + 1, note: noten[i] })).filter((t) => t.abstand != null);
+  $('treffer').replaceChildren(...alle.map((t, i) => {
+    const z = zielpunkt(t.ziel);
+    let [x, y] = [z.x + t.dx, -(z.y + t.dy)];
+    const r = Math.hypot(x, y);
+    if (r > 205) [x, y] = [(x / r) * 205, (y / r) * 205]; // weit daneben: am Rand zeigen
+    const letzter = i === alle.length - 1;
+    const g = el('g', { class: `${t.note ?? 'offen'}${letzter ? ' letzter' : ''}` });
+    g.append(el('title', {}, `Pfeil ${t.nr}: ${feldText(t.feld)}, ${mm(t.abstand)} vom Ziel ${t.ziel}`), el('circle', { cx: x, cy: y, r: t.note === 'mittel' ? 5.5 : 6.5 }), ...(letzter ? [el('circle', { cx: x, cy: y, r: 11.5, class: 'um' })] : []));
+    if (t.note === 'schlecht') g.append(el('text', { x: x + (letzter ? 16 : 10), y: y + 5 }, t.nr));
+    return g;
+  }));
+  $('scheibe').setAttribute('aria-label', `Dartscheibe, Ziel ${ziel}, ${alle.length} Treffer${alle.length ? ', zuletzt ' + feldText(alle.at(-1).feld) : ''}`);
+}
+
+// ---- Sprachansagen ---- Fertige Tondateien in stimme/<Stimme>/, Texte in wurf.js
+const ton = new Audio();
+let nochSagen = [];
+let spricht = false;
+function weiterSagen() {
+  const satz = nochSagen.shift();
+  spricht = !!satz;
+  if (!satz) return;
+  ton.src = `stimme/${$('stimme').value}/${tondatei(satz)}`;
+  ton.play().catch((f) => { if (f.name === 'NotAllowedError') { nochSagen = []; spricht = false; } }); // vor dem ersten Klick auf der Seite sperrt Chrome den Ton
+}
+ton.onended = ton.onerror = weiterSagen;
+function sagen(saetze, sofort) {
+  if (!$('stimme').value) return;
+  if (sofort) nochSagen = []; // was noch läuft, ist überholt
+  nochSagen.push(...saetze);
+  if (sofort || !spricht) weiterSagen();
+}
+$('stimme').value = gemerkt('stimme') ?? 'mann';
+$('stimmprobe').disabled = !$('stimme').value;
+$('stimme').onchange = () => {
+  localStorage.setItem('dart-stimme', $('stimme').value);
+  $('stimmprobe').disabled = !$('stimme').value;
+  nochSagen = [];
+  ton.pause();
+  $('stimmprobe').onclick();
+};
+$('stimmprobe').onclick = () => sagen(['Triple 19', 'Gut.', 'Pfeile ziehen.', 'Zweiter Pfeil: zu tief.', 'Mehrmals den Arm weiter gestreckt als sonst.'], true);
+
+// ---- Autodarts ----
+// Zustand -> [Wort an der Scheibe, Leuchten]. Bereit heißt: Der nächste Pfeil wird mit Bewegung und Treffer gezählt.
+const ZUSTAND = {
+  ohne: ['Ohne Autodarts', ''],
+  verbinden: ['Verbinde …', ''],
+  bereit: ['Bereit', 'bereit'],
+  kamera: ['Webcam ist aus', 'gestoert'],
+  ziehen: ['Pfeile ziehen', 'gestoert'],
+  befehl: ['Einen Moment …', 'gestoert'],
+  warten: ['Nicht bereit', 'gestoert'],
+  haengt: ['Hängt', 'gestoert'],
+  gestoppt: ['Gestoppt', 'gestoert'],
+  fehler: ['Fehler', 'gestoert'],
+  weg: ['Nicht erreichbar', 'gestoert'],
+};
+// Zustände, in denen gar keine Treffer mehr kommen -> [große Ansage, was zu tun ist]
+const HINWEIS = {
+  haengt: ['Autodarts hängt', 'Es kommen keine Treffer mehr. Erst alle Pfeile ziehen, dann „Zurücksetzen“ drücken.'],
+  gestoppt: ['Autodarts ist gestoppt', 'Es kommen keine Treffer. Erst alle Pfeile ziehen, dann „Starten“ drücken.'],
+  fehler: ['Autodarts meldet einen Fehler', 'Es kommen keine Treffer. Ist das Licht am Board an? Alle Pfeile ziehen, dann „Starten“ drücken.'],
+  weg: ['Autodarts antwortet nicht', 'Es kommen keine Treffer. Ist der Dart-Rechner an, oder hat sich seine Adresse geändert?'],
+};
+function boardZeigen(neu, text) {
+  if (BOARD && neu !== zustand && !suche) {
+    if (neu === 'verbinden') melden('Verbinde …');
+    else melden(boardDa ? 'Verbunden.' : 'Autodarts antwortet nicht.', boardDa ? 'gut' : 'schlecht');
+  }
+  if (neu !== zustand && zustand !== 'befehl' && HINWEIS[neu] && wirftGerade()) sagen([HINWEIS[neu][0] + '.']);
+  zustand = neu;
+  const [wort, licht] = ZUSTAND[neu];
+  $('scheibenfeld').className = 'scheibe ' + licht;
+  schreibe('boardwort', wort);
+  schreibe('board', text);
+  document.querySelector('.knoepfe').hidden = neu === 'ohne';
+  $('boardlink').hidden = !['ohne', 'weg'].includes(neu);
+  $('haenger').hidden = !HINWEIS[neu];
+  schreibe('haenger', HINWEIS[neu]?.[1] ?? '');
+  for (const id of ['boardreset', 'boardkalib', 'boardstart', 'boardstopp']) $(id).disabled = befehl || !boardDa;
+  $('boardstart').disabled ||= !['gestoppt', 'fehler', 'warten'].includes(neu);
+  $('boardstopp').disabled ||= neu === 'gestoppt';
+}
+
+const wirftGerade = () => !!video.srcObject && seite() === 'werfen';
+
+function boardZustand(d, jetzt) {
+  // Normales Ziehen dauert ein paar Sekunden. Bleibt Autodarts darin stecken, kommen gar keine Treffer mehr.
+  ziehtSeit = d.status === 'takeoutinprogress' ? ziehtSeit ?? jetzt : null;
+  if (befehl) return 'befehl';
+  if (d.status === 'error') return 'fehler';
+  if (d.running === false) return 'gestoppt';
+  if (ziehtSeit !== null && jetzt - ziehtSeit >= 10000) return 'haengt';
+  if (/^takeout/.test(d.status)) return 'ziehen';
+  if (d.status !== 'throw') return 'warten';
+  return video.srcObject ? 'bereit' : 'kamera';
+}
+
+// Vereinfacht: Abfrage alle 300 ms statt WebSocket /api/events, reicht bei einem Pfeil je Sekunde
+async function boardAbfragen() {
+  const adresse = BOARD;
+  try {
+    const d = adresse && await (await fetch(adresse + '/api/state', { signal: AbortSignal.timeout(3000) }).catch((f) => { f.netz = true; throw f; })).json();
+    if (adresse !== BOARD) return; // inzwischen andere Adresse, finally fragt neu
+    const jetzt = performance.now();
+    boardDa = !!d;
+    if (d) {
+      d.status = String(d.status).replace(/\s/g, '').toLowerCase(); // je nach Version „takeoutInProgress“ oder „Takeout in progress“
+      const liste = d.throws ?? [];
+      if (pfeile !== null && wirftGerade()) {
+        const neue = [];
+        for (const p of liste.slice(pfeile)) { neue.push(treffer(p, zielJetzt())); trefferNr++; }
+        offen.push(...neue.map((t) => ({ t: jetzt, treffer: t })));
+        if (neue.length) sagen(neue.map((t) => feldGesagt(t.feld)), true);
+        if (d.status === 'takeout' && vomBoard?.status !== 'takeout') zuZiehen = liste.length;
+      }
+      vomBoard = d;
+      pfeile = liste.length;
+      const vorher = offen.length;
+      const letzter = offen.at(-1)?.treffer;
+      offen = zuordnen(wuerfe, offen, jetzt);
+      // Erst jetzt ist der Arm vermessen. Steckt schon der nächste Pfeil, käme das Lob beim falschen.
+      if (vorher && !offen.length && gutGeworfen(wuerfe.find((w) => w.treffer === letzter), wuerfe, best)) sagen(['Gut.']);
+      for (const w of wuerfe) if (w.ausholen == null) w.roh ??= mess.map(([t, a, s]) => [Math.round(t - w.t), a && Math.round(a), s]);
+      if (offen.length < vorher) anzeigen();
+      const neu = boardZustand(d, jetzt);
+      boardZeigen(neu, ['warten', 'fehler'].includes(neu) ? `Autodarts meldet: ${d.event || d.status}` : `Steckt: ${liste.map((p) => p.segmentName).join(', ') || 'nichts'}`);
+      if (zuZiehen && !offen.length) { if (!einheit || wuerfe.length) sagen(rundeGesagt(wuerfe, zuZiehen, best)); zuZiehen = 0; } // erst, wenn auch der letzte Wurf fertig vermessen ist
+    } else boardZeigen('ohne', 'Die Bewegung wird gemessen, Treffer fehlen.');
+    testPruefen();
+  } catch (f) {
+    if (!f.netz && f.name !== 'TimeoutError') console.error(f); // eigener Fehler, kein Netzproblem
+    boardDa = false;
+    ziehtSeit = null;
+    boardZeigen('weg', 'Keine Antwort vom Dart-Rechner');
+    ansage();
+  } finally {
+    setTimeout(boardAbfragen, 300);
+  }
+}
+
+// Beim Starten, Zurücksetzen und Kalibrieren merkt sich Autodarts das Bild als leeres Board.
+// Steckt dann noch ein Pfeil, hängt es nach dem Ziehen, deshalb immer die Rückfrage.
+const LEER = 'Sind alle Pfeile gezogen?\n\n';
+const sende = (method, weg, ms = 30000) => fetch(`${BOARD}/api/${weg}`, { method, signal: AbortSignal.timeout(ms) }).then((r) => { if (!r.ok) throw new Error(`Autodarts hat das abgelehnt (Fehler ${r.status}).`); });
+async function bis(fertig, ms) {
+  for (const ende = performance.now() + ms; performance.now() < ende; await new Promise((r) => setTimeout(r, 150))) if (fertig()) return true;
+  return false;
+}
+async function neuStarten() {
+  if (vomBoard.running !== false) { await sende('PUT', 'stop'); await bis(() => vomBoard.running === false, 10000); }
+  await sende('PUT', 'start');
+  if (!await bis(() => vomBoard.status === 'throw', 30000)) throw new Error(`Autodarts wird nicht bereit und meldet: ${vomBoard.event || vomBoard.status}`);
+  return 'Gestartet.';
+}
+// Erst alle Kameras auf einmal. Scheitert das (Autodarts 2.1.1 tat das, auch über den eigenen Knopf), einzeln nacheinander.
+// Im gestoppten Zustand passiert beim Kalibrieren nichts, deshalb erst starten.
+async function einmessen(weg) {
+  await sende('POST', 'config/calibration/auto' + weg, 90000);
+  let seit = performance.now(); // die Antwort kann schon vor dem Ende kommen, deshalb 2 s Ruhe abwarten
+  if (!await bis(() => { if (vomBoard.status === 'calibrating' && !/finished|failed/i.test(vomBoard.event)) seit = performance.now(); return performance.now() - seit > 2000; }, 90000)) throw new Error('Autodarts kalibriert immer noch. Später „Starten“ drücken.');
+  const ging = vomBoard.status !== 'error' && !/failed/i.test(vomBoard.event);
+  if (vomBoard.status !== 'throw') { $('boardmeldung').textContent = 'Startet neu …'; await neuStarten(); }
+  return ging;
+}
+async function kalibrieren() {
+  const gut = 'Kalibriert. Prüfe mit einem Pfeil, ob das Feld stimmt.';
+  const schlecht = ' Licht am Board an und alle Pfeile gezogen? Dann noch einmal versuchen.';
+  if (vomBoard.running === false) { $('boardmeldung').textContent = 'Startet …'; await neuStarten(); }
+  $('boardmeldung').textContent = 'Kalibriert …';
+  if (await einmessen('')) return gut;
+  const { fps } = await (await fetch(`${BOARD}/api/cams/stats`, { signal: AbortSignal.timeout(5000) })).json(); // je Kamera eine Bildrate
+  if (!fps?.length) return 'Kalibrieren hat nicht geklappt.' + schlecht;
+  const schief = [];
+  for (let i = 0; i < fps.length; i++) {
+    $('boardmeldung').textContent = `Kalibriert Kamera ${i + 1} von ${fps.length} …`;
+    if (!await einmessen('/' + i)) schief.push(i + 1);
+  }
+  return schief.length ? `Kalibrieren von Kamera ${schief.join(' und ')} hat nicht geklappt.` + schlecht : gut;
+}
+const BEFEHLE = {
+  boardreset: [LEER + 'Autodarts merkt sich beim Zurücksetzen das Board als leer.', () => sende('POST', 'reset').then(() => 'Zurückgesetzt.')],
+  boardkalib: [LEER + 'Beim Kalibrieren richtet Autodarts die Board-Kameras neu aus und startet danach neu. Die bisherige Kalibrierung wird ersetzt.', kalibrieren],
+  boardstart: [LEER + 'Autodarts merkt sich beim Starten das Board als leer.', neuStarten],
+  boardstopp: ['', () => sende('PUT', 'stop').then(() => 'Gestoppt.')],
+};
+for (const [id, [frage, tun]] of Object.entries(BEFEHLE)) $(id).onclick = async () => {
+  if (frage && !confirm(frage)) return;
+  befehl = true;
+  boardZeigen('befehl', $('board').textContent);
+  $('boardmeldung').textContent = '';
+  try {
+    $('boardmeldung').textContent = await tun();
+  } catch (f) {
+    $('boardmeldung').textContent = f instanceof TypeError || f.name === 'TimeoutError' ? 'Autodarts hat nicht geantwortet. Ob es gewirkt hat, zeigt die Scheibe.' : f.message;
+  }
+  befehl = false;
+};
+
+function boardSetzen(adresse) {
+  BOARD = adresse;
+  if (adresse) localStorage.setItem('dart-board', adresse); else localStorage.removeItem('dart-board');
+  $('boardadresse').value = adresse;
+  $('boardtrennen').disabled = !adresse;
+  pfeile = null; // was schon steckt, zählt nicht als neuer Wurf
+  boardDa = false;
+  ziehtSeit = null;
+  boardZeigen(adresse ? 'verbinden' : 'ohne', '');
+}
+const melden = (text, art = '') => { Object.assign($('boardergebnis'), { textContent: text, className: art }); };
+$('boardform').onsubmit = (ev) => { ev.preventDefault(); boardVerbinden(boardAdresse($('boardadresse').value)); };
+
+async function boardVerbinden(adresse) {
+  sucheEnde();
+  if (!adresse) return melden('Das ist keine Adresse. Beispiel: http://192.168.1.20:3180', 'schlecht');
+  melden('Verbinde …');
+  try {
+    const d = await (await fetch(adresse + '/api/state', { signal: AbortSignal.timeout(4000) })).json();
+    if (typeof d?.status !== 'string') throw new Error('kein Autodarts');
+    boardSetzen(adresse); // „Verbunden“ meldet die nächste Abfrage
+  } catch {
+    melden(`Unter ${adresse} antwortet kein Autodarts. Ist der Dart-Rechner an und im selben Netz?${location.protocol === 'https:' && adresse.startsWith('http:') ? ' Eine https-Seite darf oft nicht auf Geräte im Heimnetz zugreifen, öffne diese Seite dann lokal.' : ''}`, 'schlecht');
+  }
+}
+
+// ---- Board suchen ---- Fragt nur auf Knopfdruck und nur Geräte im Heimnetz, ob auf Port 3180 Autodarts antwortet.
+// Netz dieses Rechners, z. B. „192.168.1“. Der Browser verrät es nur, wenn die Kamera schon erlaubt ist, sonst bleibt die Liste leer.
+async function eigeneNetze() {
+  const netze = [];
+  try {
+    const pc = new RTCPeerConnection(); // ohne Server, es geht nichts ins Internet
+    pc.onicecandidate = (ev) => { const m = / ((?:10|172|192)\.\d+\.\d+)\.\d+ /.exec(ev.candidate?.candidate); if (m) netze.push(m[1]); };
+    pc.createDataChannel('');
+    await pc.setLocalDescription();
+    await new Promise((r) => setTimeout(r, 600));
+    pc.close();
+  } catch { /* dann eben die üblichen Netze */ }
+  // 172.x sind auf Windows meist virtuelle Netze (WSL, Docker), die zuletzt
+  return [...new Set(netze)].sort((a, b) => a.startsWith('172') - b.startsWith('172'));
+}
+// Welche Rechner bieten den Ereigniskanal von Autodarts an? Es wird nur verbunden, nichts gesendet.
+// Mit fetch ging das nicht zuverlässig: Abgebrochene Versuche belegen dort weiter die 256 Verbindungsplätze des Browsers.
+// Chrome verzögert viele WebSockets auf einmal um bis zu 5 s, daher 7 s je Netz.
+// Vereinfacht: nur /24-Netze und Port 3180, wer es anders hat, tippt die Adresse ein
+async function boardSuchen() {
+  if (location.protocol === 'https:') return melden('Suchen geht nur, wenn die Seite lokal geöffnet ist. Bitte die Adresse eintippen.', 'schlecht');
+  const meine = suche = { kanaele: [] };
+  const fragen = (rechner, ms) => new Promise((fertig) => {
+    const auf = [];
+    meine.kanaele = rechner.map((r) => Object.assign(new WebSocket(`ws://${r}:3180/api/events`), { onopen: () => auf.push(`http://${r}:3180`) }));
+    setTimeout(() => { meine.kanaele.forEach((k) => k.close()); fertig(auf); }, ms);
+  });
+  $('boardfunde').replaceChildren();
+  $('boardsuchen').textContent = 'Suche abbrechen';
+  melden('Suche auf diesem Rechner …');
+  let funde = await fragen(['localhost'], 1000);
+  const bekannt = /(\d+\.\d+\.\d+)(\.|:|$)/.exec($('boardadresse').value)?.[1];
+  const eigene = await eigeneNetze();
+  for (const netz of new Set([bekannt, ...(eigene.length ? eigene : ['192.168.178', '192.168.1', '192.168.0', '192.168.2', '192.168.10', '10.0.0'])].filter(Boolean))) {
+    if (suche !== meine || funde.length) break;
+    melden(`Suche in ${netz}.1 bis ${netz}.254 …`);
+    funde = await fragen(Array.from({ length: 254 }, (_, i) => `${netz}.${i + 1}`), 7000);
+  }
+  if (suche !== meine) return; // abgebrochen oder inzwischen verbunden
+  sucheEnde();
+  if (funde.length === 1) return boardVerbinden(funde[0]);
+  melden(funde.length ? 'Mehrere Boards gefunden, welches ist deins?' : 'Kein Autodarts gefunden. Ist der Dart-Rechner an und im selben Netz? Sonst die Adresse eintippen.', funde.length ? '' : 'schlecht');
+  $('boardfunde').replaceChildren(...funde.map((a) => Object.assign(document.createElement('button'), { type: 'button', textContent: a, onclick: () => { $('boardfunde').replaceChildren(); boardVerbinden(a); } })));
+}
+function sucheEnde() { suche?.kanaele.forEach((k) => k.close()); suche = null; $('boardsuchen').textContent = 'Board suchen'; }
+$('boardsuchen').onclick = () => { if (!suche) return boardSuchen(); sucheEnde(); melden('Suche abgebrochen.'); };
+$('boardtrennen').onclick = () => { boardSetzen(''); $('boardergebnis').textContent = 'Getrennt. Die Seite läuft ohne Treffer weiter.'; };
+
+$('start').onclick = () => {
+  if (!video.srcObject) return starten();
+  anhalten();
+  $('status').textContent = 'Gestoppt.';
+};
+$('neu').onclick = () => { einheit = null; neueSerie(); };
+$('testknopf').onclick = () => (test ? testBeenden() : testStarten());
+$('sichern').onclick = () => {
+  if (appOrdner) {
+    alert(App.schreiben('dart-sicherung.json', JSON.stringify(tests)) ? `Gesichert: ${appOrdner.name}/dart-sicherung.json` : 'Sichern ging nicht.');
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(tests, null, 1)], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: 'dart-tests.json' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('einlesen').onchange = async (ev) => {
+  try {
+    const neue = [];
+    for (const d of ev.target.files) neue.push(...uebernehmen(JSON.parse(await d.text())));
+    speichern(neue);
+    anzeigen();
+    seiteZeigen();
+    alert(`${neue.length} neue Einträge eingelesen.`);
+  } catch (f) {
+    alert('Einlesen ging nicht: ' + f.message);
+  }
+  ev.target.value = '';
+};
+addEventListener('pagehide', serieSichern);
+$('datei').onchange = (e) => { if (e.target.files[0]) { location.hash = '#werfen'; starten(e.target.files[0]); } };
+$('kamera').onchange = () => video.srcObject && starten();
+scheibeBauen();
+boardSetzen(BOARD);
+anzeigen();
+seiteZeigen();
+laden().then(async () => {
+  speichern(); // Personen, Bestbereich
+  anzeigen();
+  seiteZeigen();
+  ordner = appOrdner || ((await lager('sonst', 'readonly', (l) => l.get('ordner'))) ?? null);
+  // Leere App, aber volle Dateien (App-Daten gelöscht): erst einlesen, sonst würde der Tag überschrieben
+  if (appOrdner) {
+    $('ordnerwahl').closest('section').querySelector('.hinweis').textContent = `Gespeichert wird in der App und nach jeder Serie zusätzlich je Tag eine Datei unter ${appOrdner.name}, ohne Standbilder.`;
+    if (!tests.length) {
+      const neue = JSON.parse(App.lesen()).flatMap((t) => uebernehmen(JSON.parse(t)));
+      if (neue.length) { await speichern(neue); anzeigen(); seiteZeigen(); }
+    }
+  }
+  await allesProtokollieren();
+}).catch((f) => alert('Die gespeicherten Würfe ließen sich nicht laden: ' + f.message));
+boardAbfragen();
+</script>
+</body>
+</html>
