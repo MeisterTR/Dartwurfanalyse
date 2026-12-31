@@ -4,6 +4,21 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.3 (31.12.2026)
+
+- Android: Einzelne Ausreißer beim Erkennen des Arms werden herausgefiltert
+- Den Arm nur zu heben zählt nicht mehr als Wurf
+
+## 1.0.2 (31.12.2026)
+
+- Android: Die App regelt die Belichtung selbst. Bei wenig Licht bleibt die Kamera bei 30 Bildern je Sekunde, statt langsamer zu werden
+- Android: leichteres Erkennungsmodell, damit es auch auf einem warmen Gerät schnell bleibt
+- Arm-Hinweis und Bildrate stehen jetzt im Kamerabild
+
+## 1.0.1 (31.12.2026)
+
+- Android: Drei Erkennungen teilen sich die Bilder. Auf einem Galaxy Tab S10 Lite sind das rund doppelt so viele Bilder je Sekunde wie vorher
+
 ## 1.0.0 (31.12.2026)
 
 Erste Fassung.

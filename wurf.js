@@ -4,6 +4,7 @@
 const CFG = {
   minStreckung: 50, // Grad: so weit muss der Ellbogen aufgehen
   maxDauer: 450, // ms: so schnell muss das passieren, langsamer = kein Wurf
+  maxAusholen: 100, // Grad: so weit muss der Arm vorher gebeugt sein, sonst wurde er nur gehoben (echte Würfe: 30 bis 73)
   endWinkel: 130, // Grad: so gestreckt muss der Arm am Ende sein
   spitze: 250, // ms: so lange nach der Erkennung wird die volle Streckung gesucht
   nachlauf: 800, // ms: so lange wird das Nachhalten beobachtet
@@ -23,6 +24,14 @@ function winkel(a, b, c) {
   const d = Math.atan2(a.y - b.y, a.x - b.x) - Math.atan2(c.y - b.y, c.x - b.x);
   const g = Math.abs((d * 180) / Math.PI) % 360;
   return g > 180 ? 360 - g : g;
+}
+
+// Punkte des mittleren von drei Bildern, Ausreißer durch den mittleren Wert ersetzt. Am Handy kommen die drei Bilder
+// von drei Erkennungen, und eine davon greift manchmal daneben. Liegen die Bilder weit auseinander, bliebe
+// vom gestreckten Arm nichts übrig, dann gilt der Punkt wie gemessen.
+function glaetten(vor, mitte, nach) {
+  if (!vor.punkte || !mitte.punkte || !nach.punkte || nach.t - vor.t > 90) return mitte.punkte;
+  return mitte.punkte.map((p, i) => Object.fromEntries(['x', 'y', 'visibility'].map((k) => [k, [vor.punkte[i][k], p[k], nach.punkte[i][k]].sort((a, b) => a - b)[1]])));
 }
 
 class Wurferkenner {
@@ -79,7 +88,7 @@ class Wurferkenner {
     const vor = q.filter((x) => x.t <= ende.t);
     const oberarm = median(vor.map((x) => abstand(x.s, x.e)));
     // Hand weit unter der Schulter: Arm nur fallen gelassen, nicht geworfen
-    if (ende.h.y - ende.s.y > 0.8 * oberarm) return null;
+    if (ende.h.y - ende.s.y > 0.8 * oberarm || start.w > cfg.maxAusholen) return null;
 
     // Ausholen: rückwärts vom hintersten Punkt, solange die Hand nicht unten hängt (Pfeil holen).
     // Die Suche endet, wo der Arm kurz ruhig stand (Zielen), sonst liefe sie bis in die Bewegung davor.
@@ -565,5 +574,5 @@ function testAuswerten(wuerfe, best, oberarm = 30) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, testAuswerten, zusammenhang, CFG, FELDER, winkel, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP };
+  module.exports = { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP };
 }

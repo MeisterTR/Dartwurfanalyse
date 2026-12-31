@@ -1,7 +1,7 @@
 // node wurf.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
-const { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, winkel, Wurferkenner, treffer, zuordnen, zielpunkt, testAuswerten, bestbereich, lage, WERTE, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, gutGeworfen, alleAnsagen, tondatei } = require('./wurf.js');
+const { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, winkel, glaetten, Wurferkenner, treffer, zuordnen, zielpunkt, testAuswerten, bestbereich, lage, WERTE, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, gutGeworfen, alleAnsagen, tondatei } = require('./wurf.js');
 
 // Zufall mit festem Startwert, damit der Test immer gleich läuft
 let saat = 7;
@@ -321,4 +321,20 @@ for (const [ein, aus] of [['192.168.1.20', 'http://192.168.1.20:3180'], [' 192.1
   console.log(`Form-Urteil „besser“: ${(100 * falsch).toFixed(1)} % ohne Fortschritt, ${(100 * echt).toFixed(0)} % bei 30 % Fortschritt`);
   assert.ok(falsch < 0.03 && echt > 0.9);
 }
+// Glätten: Ein Ausreißer verschwindet, eine gleichmäßige Bewegung bleibt, bei wenig Bildern bleibt alles wie gemessen
+{
+  const b = (t, x) => ({ t, punkte: x == null ? undefined : [{ x, y: 1, visibility: 1 }] });
+  assert.equal(glaetten(b(0, 10), b(33, 90), b(66, 14))[0].x, 14);
+  assert.equal(glaetten(b(0, 10), b(33, 20), b(66, 40))[0].x, 20);
+  assert.equal(glaetten(b(0, 10), b(66, 90), b(132, 14))[0].x, 90);
+  assert.equal(glaetten(b(0), b(33, 90), b(66, 14))[0].x, 90);
+}
+// Arm nur heben (118 auf 178 Grad) ist kein Wurf, dieselbe Bewegung aus 50 Grad schon
+for (const [von, erwartet] of [[118, 0], [50, 1]]) {
+  const e = new Wurferkenner();
+  let n = 0;
+  for (let t = 0; t < 3000; t += 33) if (e.push(t, ...Object.values(arm(t < 1000 ? von : Math.min(178, von + (t - 1000) * 0.6), 0, 0)))) n++;
+  assert.equal(n, erwartet, 'Heben aus ' + von);
+}
+
 console.log('alles ok');

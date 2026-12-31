@@ -160,6 +160,12 @@
   .bild { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: var(--r2); overflow: hidden; }
   video, canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
   canvas { position: absolute; inset: 0; }
+  .chip { position: absolute; top: var(--a3); left: var(--a3); padding: var(--a1) var(--a3); border-radius: 99px; background: rgb(15 18 20 / .8); color: #fff; font: 600 var(--s2)/1.4 var(--schrift); font-variant-numeric: tabular-nums; }
+  .chip:empty { display: none; }
+  #arminfo::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .5em; border-radius: 50%; background: var(--akzent); }
+  #arminfo.da::before { background: var(--gut); }
+  #bildrate { left: auto; right: var(--a3); }
+  #bildrate.wenig { color: var(--akzent); }
   .kamerazeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a1) var(--a3); margin: var(--a2) 0 var(--a4); }
 
   .scheibe { --zustand: var(--rand); display: grid; grid-template-columns: minmax(0, 44vh) minmax(10rem, 1fr); gap: var(--a4); align-items: center; }
@@ -176,7 +182,7 @@
   #boardwort { font: 600 var(--s4)/1.15 var(--schrift-anzeige); }
   .scheibe:is(.bereit, .gestoert) #boardwort { color: var(--zustand); }
   .scheibe.gestoert #boardwort { color: var(--schlecht); }
-  #board, #status, #bildrate { color: var(--leise); font-size: var(--s1); }
+  #board, #status { color: var(--leise); font-size: var(--s1); }
   #status.fehler { color: var(--schlecht); font-size: var(--s2); font-weight: 600; }
   .kamerazeile { flex-wrap: nowrap; }
   .kamerazeile button { flex: none; }
@@ -611,8 +617,8 @@
     </div>
   </section>
   <section class="aufnahme" aria-label="Kamera und Scheibe">
-    <div class="bild"><video id="video" playsinline muted></video><canvas id="malen"></canvas></div>
-    <div class="kamerazeile"><div><p id="status" role="status">Laptop seitlich zum Wurfarm auf Schulterhöhe stellen, 2 bis 3 m entfernt. Dann die Kamera starten.</p><p id="bildrate"></p></div><button id="start">Kamera starten</button></div>
+    <div class="bild"><video id="video" playsinline muted></video><canvas id="malen"></canvas><p id="arminfo" class="chip"></p><p id="bildrate" class="chip"></p></div>
+    <div class="kamerazeile"><div><p id="status" role="status">Laptop seitlich zum Wurfarm auf Schulterhöhe stellen, 2 bis 3 m entfernt. Dann die Kamera starten.</p></div><button id="start">Kamera starten</button></div>
     <div id="scheibenfeld" class="scheibe">
       <svg id="scheibe" viewBox="-226 -226 452 452" role="img"></svg>
       <div class="falt">
@@ -647,7 +653,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.0</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.3</footer>
 
 <script src="wurf.js"></script>
 <script>
@@ -665,6 +671,7 @@ let wuerfe = [];
 let offen = []; // Treffer, die noch keinem Wurf zugeordnet sind
 let pfeile = null; // Anzahl steckender Pfeile, null = erste Abfrage steht aus
 let modell = null;
+let helfer = null; // läuft das Laden schon, nicht noch einmal beginnen
 let lauf = 0; // zählt Starts, damit alte Schleifen enden
 let ausDatei = false;
 let spur = [];
@@ -1584,14 +1591,63 @@ function tagZeigen(tag, liste) {
   return d;
 }
 
+// Android: Eine Erkennung allein ist zu langsam (Tab S10 Lite 80 ms je Bild, also 12 Bilder/s), drei nebeneinander teilen sich die Bilder und schaffen 27.
+// Jede glättet nur ihr eigenes Drittel, die Winkel bleiben trotzdem gleich genau (2_Testdateien/tempo-genau.mjs).
+// Warm drosselt das Tablet, dann schaffte das große Modell nur 22. Das leichte weicht am Wurfarm 1 bis 3 Grad ab und hält 30.
+const HELFER = `let modell;
+onmessage = async ({ data: d }) => {
+  try {
+    if (d.mp) {
+      const { FilesetResolver, PoseLandmarker } = await import(d.mp + '/vision_bundle.mjs');
+      modell = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(d.mp + '/wasm'), { baseOptions: { modelAssetPath: d.modell, delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1 });
+      const leer = new OffscreenCanvas(1280, 720);
+      leer.getContext('2d');
+      modell.detectForVideo(leer, performance.now());
+      return postMessage({});
+    }
+    postMessage({ punkte: modell.detectForVideo(d.foto, performance.now()).landmarks[0], foto: d.foto }, [d.foto]);
+  } catch (f) { postMessage({ fehler: String(f?.message ?? f), foto: d.foto }, d.foto ? [d.foto] : []); }
+};`;
+
+async function helferLaden() {
+  const url = URL.createObjectURL(new Blob([HELFER], { type: 'text/javascript' }));
+  const alle = [1, 2, 3].map(() => new Worker(url));
+  const fragen = (h, nachricht, mit) => new Promise((ja, nein) => {
+    h.onmessage = ({ data }) => (data.fehler && !data.foto ? nein(Error(data.fehler)) : ja(data));
+    h.onerror = (f) => nein(Error(f.message));
+    h.postMessage(nachricht, mit);
+  });
+  try {
+    await Promise.all(alle.map((h) => fragen(h, { mp: MP, modell: MODELL.replaceAll('_full', '_lite') })));
+  } catch (f) { alle.forEach((h) => h.terminate()); throw f; }
+  const frei = [...alle];
+  let wartet = null; // nur das neueste Bild wartet, ältere fallen weg
+  let reihe = Promise.resolve(); // Ergebnisse in der Reihenfolge der Bilder abliefern
+  const drei = []; // die letzten Ergebnisse, abgeliefert wird das mittlere, geglättet
+  const weiter = () => {
+    if (!wartet || !frei.length) return;
+    const { foto, t, fertig } = wartet;
+    const h = frei.shift();
+    wartet = null;
+    const antwort = fragen(h, { foto }, [foto]).catch(() => ({})).finally(() => { frei.push(h); weiter(); });
+    reihe = reihe.then(() => antwort).then((a) => {
+      if (!a.foto) return;
+      drei.push({ ...a, t, fertig });
+      if (drei.length < 3) return;
+      try { drei[1].fertig(drei[1].foto, glaetten(...drei)); } finally { drei.shift().foto.close(); }
+    }).catch(console.error);
+  };
+  return { verteilen(foto, t, fertig) { wartet?.foto.close(); wartet = { foto, t, fertig }; weiter(); } };
+}
+
 async function modellLaden() {
   if (modell) return;
   $('status').textContent = 'Bewegungserkennung wird vorbereitet, beim ersten Mal bis zu einer halben Minute …';
+  if (/Android/i.test(navigator.userAgent)) { modell = await (helfer ??= helferLaden().catch((f) => { helfer = null; throw f; })); return; }
   const { FilesetResolver, PoseLandmarker } = await import(MP + '/vision_bundle.mjs');
   const wasm = await FilesetResolver.forVisionTasks(MP + '/wasm');
   const neu = await PoseLandmarker.createFromOptions(wasm, {
-    // Am Handy bremst der Umweg über die Grafikeinheit: S25 Ultra 35 ms je Bild, auf dem Prozessor 28 ms (33 ms sind 30 Bilder/s)
-    baseOptions: { modelAssetPath: MODELL, delegate: /Android/i.test(navigator.userAgent) ? 'CPU' : 'GPU' }, runningMode: 'VIDEO', numPoses: 1,
+    baseOptions: { modelAssetPath: MODELL, delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1,
   });
   // Das erste Bild richtet die Grafikkarte ein und blockiert die Seite, deshalb vor dem Kamerastart
   await new Promise((r) => setTimeout(r, 50));
@@ -1605,7 +1661,8 @@ function anhalten() {
   video.srcObject = null;
   video.pause();
   $('start').textContent = 'Kamera starten';
-  $('bildrate').textContent = kameraFehler = '';
+  $('arminfo').textContent = $('bildrate').textContent = '';
+  kameraFehler = '';
 }
 
 async function starten(datei) {
@@ -1623,13 +1680,14 @@ async function starten(datei) {
     } else {
       const id = $('kamera').value;
       const strom = await navigator.mediaDevices.getUserMedia({
-        video: { deviceId: id ? { exact: id } : undefined, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+        video: { deviceId: id ? { exact: id } : undefined, width: { ideal: modell.verteilen ? 960 : 1280 }, height: { ideal: modell.verteilen ? 540 : 720 }, frameRate: { ideal: 60 } },
       });
       if (meiner !== lauf) return strom.getTracks().forEach((t) => t.stop());
       video.removeAttribute('src');
       video.srcObject = strom;
       $('start').textContent = 'Kamera stoppen';
       kamerasListen(strom);
+      if (modell.verteilen) belichten(strom.getVideoTracks()[0]);
     }
     await video.play();
     video.playbackRate = datei ? 0.25 : 1; // langsam abspielen, damit kein Bild ausfällt
@@ -1640,6 +1698,31 @@ async function starten(datei) {
     kameraFehler = KAMERAFEHLER[f.name] ?? (modell ? 'Fehler: ' + f.message : 'Die Bewegungserkennung ließ sich nicht laden. Ist der Laptop mit dem Internet verbunden?');
     $('status').textContent = kameraFehler;
     ansage();
+  }
+}
+
+// Bei wenig Licht belichtet die Automatik am Tablet 40 bis 50 ms, dann kommen nur 25 bis 20 Bilder/s. Deshalb selbst regeln:
+// höchstens 33 ms (30 Bilder/s), sonst über die Empfindlichkeit. 10 und 20 ms passen zum Takt von Lampen, sonst flackert es.
+async function belichten(spur) {
+  const { exposureMode, exposureTime: zeit, iso } = spur.getCapabilities();
+  if (!exposureMode?.includes('manual') || !zeit || !iso) return; // dann bleibt die Automatik
+  const klein = Object.assign(document.createElement('canvas'), { width: 32, height: 18 }).getContext('2d', { willReadFrequently: true });
+  let licht = 200 * Math.min(iso.max, 800); // Zeit in 0,1 ms mal ISO
+  for (let alt = 0; spur.readyState === 'live'; await new Promise((r) => setTimeout(r, 700))) {
+    if (video.readyState >= 2 && alt) {
+      klein.drawImage(video, 0, 0, 32, 18);
+      const d = klein.getImageData(0, 0, 32, 18).data;
+      let hell = 0;
+      for (let i = 0; i < d.length; i += 4) hell += (d[i] + d[i + 1] + d[i + 2]) / 3 / 576;
+      if (hell < 105 || hell > 150) licht *= Math.min(2, Math.max(0.5, (125 / Math.max(hell, 1)) ** 1.5));
+      licht = Math.min(330 * iso.max, Math.max(zeit.min * iso.min, licht));
+    }
+    if (licht === alt) continue;
+    alt = licht;
+    const t = licht >= 200 * iso.min ? Math.min(330, Math.max(200, licht / iso.max)) : licht >= 100 * iso.min ? 100 : licht / iso.min;
+    try {
+      await spur.applyConstraints({ advanced: [{ exposureMode: 'manual', exposureTime: Math.max(zeit.min, t), iso: Math.round(Math.min(iso.max, Math.max(iso.min, licht / t))) }] });
+    } catch { return; }
   }
 }
 
@@ -1654,12 +1737,17 @@ function bild(now, meta, meiner) {
   video.requestVideoFrameCallback((n, m) => bild(n, m, meiner));
   if (seite() !== 'werfen') return; // beim Ansehen der Auswertung zählt keine Bewegung vor der Kamera
   const t = ausDatei ? meta.mediaTime * 1000 : meta.captureTime ?? now;
+  if (!modell.verteilen) return auswerten(t, video, modell.detectForVideo(video, performance.now()).landmarks[0]);
+  createImageBitmap(video).then((foto) => modell.verteilen(foto, t, (f, punkte) => { if (meiner === lauf && seite() === 'werfen') auswerten(t, f, punkte); }), () => {});
+}
+
+function auswerten(t, quelle, punkte) {
   const b = video.videoWidth;
   const h = video.videoHeight;
   if (ctx.canvas.width !== b || ctx.canvas.height !== h) Object.assign(ctx.canvas, { width: b, height: h });
-  ctx.clearRect(0, 0, b, h);
+  if (quelle === video) ctx.clearRect(0, 0, b, h);
+  else ctx.drawImage(quelle, 0, 0, b, h); // das Ergebnis kommt rund 0,1 s später, so liegt der Arm trotzdem auf seinem Bild
 
-  const punkte = modell.detectForVideo(video, performance.now()).landmarks[0];
   const s = +$('arm').value; // 12/14/16 = rechts, 11/13/15 = links
   const roh = punkte && [punkte[s], punkte[s + 2], punkte[s + 4]];
   const da = !!roh && roh.every((p) => p.visibility >= SICHTBAR);
@@ -1672,7 +1760,7 @@ function bild(now, meta, meiner) {
     const wurf = erkenner.push(t, ...arm);
     if (test && !lief && erkenner.start) { // Arm ist gerade gestreckt
       stand = Object.assign(document.createElement('canvas'), { width: b, height: h });
-      stand.getContext('2d').drawImage(video, 0, 0);
+      stand.getContext('2d').drawImage(quelle, 0, 0, b, h);
     }
     if (wurf) {
       if (test && stand) fotos.set(wurf, stand.toDataURL('image/jpeg', 0.7));
@@ -1680,8 +1768,12 @@ function bild(now, meta, meiner) {
     }
   }
   bilder = [...bilder.filter((x) => t - x < 1000 && x < t), t];
-  schreibe('status', da ? 'Arm erkannt' : 'Arm nicht vollständig im Bild');
-  schreibe('bildrate', `${bilder.length} Bilder/s${bilder.length < 15 ? ' (wenig, Netzteil anstecken)' : ''} · ${wuerfe.length} Würfe`);
+  const wenig = bilder.length < 15 && t - mess[0][0] > 2000; // in den ersten Sekunden zählt es erst hoch
+  schreibe('arminfo', da ? 'Arm erkannt' : 'Arm nicht ganz im Bild');
+  $('arminfo').classList.toggle('da', da);
+  schreibe('bildrate', bilder.length + ' fps');
+  $('bildrate').classList.toggle('wenig', wenig);
+  schreibe('status', wenig ? 'Wenige Bilder je Sekunde: mehr Licht machen, Netzteil anstecken oder das Gerät abkühlen lassen.' : '');
 }
 
 function malen(arm) {
