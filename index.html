@@ -50,7 +50,7 @@
     --s3: 1.25rem;
     --s4: 1.75rem;
     --s5: 2.5rem;
-    --s-anzeige: clamp(4rem, 6.6vw, 8.5rem);
+    --s-anzeige: clamp(4rem, 6vw, 8.5rem);
   }
 
   * { box-sizing: border-box; }
@@ -126,15 +126,26 @@
   }
 
   /* Zustand: ohne Klasse neutral, .bereit grün, .gestoert rot und laut */
-  #test { display: flex; align-items: center; gap: var(--a3); min-height: 64px; padding: var(--a2) var(--a5); background: var(--linie); font: 600 var(--s5)/1.1 var(--schrift-anzeige); }
+  /* Ohne Test steht man am Gerät: schmale Zeile. Im Test groß, aus 2 bis 3 m lesbar */
+  #test { display: flex; align-items: center; gap: var(--a2); min-height: 48px; padding: var(--a2) var(--a5); font: 600 var(--s3)/1.2 var(--schrift-anzeige); }
+  .laeuft #test { gap: var(--a3); min-height: 64px; background: var(--linie); font-size: var(--s5); line-height: 1.1; }
   #test.bereit { background: var(--gut-grund); color: #8be08d; }
   #test.gestoert { background: var(--schlecht-grund); color: #fff; }
   #test.bereit::before { content: "✓"; }
   #test.gestoert::before { content: "✕"; }
-  #haenger { padding: 0 var(--a5) var(--a3); background: var(--schlecht-grund); color: #fff; font-size: var(--s3); }
+  #haenger { padding: 0 var(--a5) var(--a3); background: var(--schlecht-grund); color: #fff; }
+  .gestoert + #einheit:has(+ #haenger:not([hidden])) { padding-bottom: var(--a2); background: var(--schlecht-grund); }
+  /* Der Knopf, der die Störung behebt */
+  main:has(#haenger:not([hidden])) :is(#boardstart:enabled, .knoepfe:has(#boardstart:disabled) #boardreset:enabled) { border: 2px solid var(--schlecht); }
+  /* Ab Tablet: Abhilfe neben der Störung, das Band bleibt gleich hoch */
+  @media (min-width: 561px) {
+    #seite-werfen:not(.laeuft) .tafel:has(.gestoert ~ #haenger:not([hidden])) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+    #seite-werfen:not(.laeuft) .tafel > :not(#test, #haenger) { grid-column: 1 / -1; }
+    #seite-werfen:not(.laeuft) .gestoert ~ #haenger { align-content: center; padding: var(--a1) var(--a5) var(--a1) 0; }
+  }
 
   /* Feste Spalten, damit beim Zählen nichts springt. Platz für „21 von 60“ und „D20 114 mm schlecht“ */
-  .anzeige { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) minmax(0, 9fr); gap: var(--a3) var(--a4); padding: var(--a4) var(--a5) 0; }
+  .anzeige { display: grid; grid-template-columns: minmax(max-content, 5fr) minmax(max-content, 7fr) minmax(max-content, 9fr); gap: var(--a3) 2rem; padding: var(--a4) var(--a5) 0; }
   .anzeige dt { color: var(--leise); font-size: var(--s2); }
   .anzeige dd { display: flex; align-items: baseline; gap: .12em; font: 600 var(--s-anzeige)/1 var(--schrift-anzeige); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .anzeige small { font-size: .32em; font-weight: 400; line-height: 1.15; margin-left: .3em; }
@@ -185,7 +196,7 @@
   #treffer circle { stroke: var(--bg); stroke-width: 2; }
   #treffer .letzter { stroke: #fff; stroke-width: 3.5; }
   #treffer text { fill: #fff; stroke: var(--bg); stroke-width: 5; paint-order: stroke; font: 600 19px var(--schrift-anzeige); }
-  #boardwort { font: 600 var(--s4)/1.15 var(--schrift-anzeige); }
+  #boardwort { font: 600 var(--s3)/1.25 var(--schrift-anzeige); }
   .scheibe:is(.bereit, .gestoert) #boardwort { color: var(--zustand); }
   .scheibe.gestoert #boardwort { color: var(--schlecht); }
   #board, #status { color: var(--leise); font-size: var(--s1); }
@@ -321,11 +332,12 @@
     .aufnahme { grid-area: auto; }
   }
   @media (max-width: 560px) {
-    #test { font-size: var(--s4); padding-inline: var(--a4); }
-    .anzeige { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: var(--a4); }
+    #test { min-height: 44px; padding-inline: var(--a4); }
+    .anzeige { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--a4); padding-inline: var(--a4); }
     .anzeige > :last-child { grid-column: 1 / -1; }
     #folge, .tafel .leiste { padding-inline: var(--a4); }
-    #haenger { padding-inline: var(--a4); font-size: var(--s2); }
+    #haenger { padding: 0 var(--a4) var(--a2); }
+    #einheit[hidden] + #haenger { margin-top: calc(-1 * var(--a2)); }
     .scheibe { grid-template-columns: minmax(0, 1fr); }
     .knoepfe { grid-template-columns: 1fr 1fr; }
     th, td { padding-inline: var(--a1); }
@@ -341,9 +353,7 @@
     #testknopf { flex: 1 0 auto; }
     #folge:empty { display: none; }
     #seite-werfen:not(.laeuft):has(#liste:empty) :is(.anzeige, #neu) { display: none; }   /* ohne Würfe gibt es nichts zu beenden */
-    #seite-werfen:not(.laeuft) #test { min-height: 48px; }
     #seite-werfen:not(.laeuft) .bild { aspect-ratio: 10 / 9; }
-    .laeuft #test { font-size: var(--s5); }   /* aus 2 bis 3 m lesbar */
   }
   /* ---- Handy: sieht aus wie eine App ----
      Alles liegt auf Karten. Offen ist je Seite nur das Wichtigste, der Rest klappt auf (.falt, Knopf baut das Skript).
@@ -678,7 +688,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.10</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.11</footer>
 
 <script src="wurf.js"></script>
 <script>
@@ -1915,10 +1925,10 @@ const ZUSTAND = {
 };
 // Zustände, in denen gar keine Treffer mehr kommen -> [große Ansage, was zu tun ist]
 const HINWEIS = {
-  haengt: ['Autodarts hängt', 'Es kommen keine Treffer mehr. Erst alle Pfeile ziehen, dann „Zurücksetzen“ drücken.'],
-  gestoppt: ['Autodarts ist gestoppt', 'Es kommen keine Treffer. Erst alle Pfeile ziehen, dann „Starten“ drücken.'],
-  fehler: ['Autodarts meldet einen Fehler', 'Es kommen keine Treffer. Ist das Licht am Board an? Alle Pfeile ziehen, dann „Starten“ drücken.'],
-  weg: ['Autodarts antwortet nicht', 'Es kommen keine Treffer. Ist der Dart-Rechner an, oder hat sich seine Adresse geändert?'],
+  haengt: ['Autodarts hängt', 'Erst alle Pfeile ziehen, dann „Zurücksetzen“.'],
+  gestoppt: ['Autodarts ist gestoppt', 'Erst alle Pfeile ziehen, dann „Starten“.'],
+  fehler: ['Autodarts meldet einen Fehler', 'Licht am Board an? Pfeile ziehen, dann „Starten“.'],
+  weg: ['Autodarts antwortet nicht', 'Dart-Rechner an? Adresse noch richtig?'],
 };
 function boardZeigen(neu, text) {
   if (BOARD && neu !== zustand && !suche) {

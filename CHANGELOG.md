@@ -4,6 +4,12 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.11 (31.12.2026)
+
+- Die Meldung oben ist ohne laufenden Test nur noch eine schmale Zeile, im Test bleibt sie groß
+- Bei einer Autodarts-Störung ist der Knopf umrandet, der sie behebt
+- Tablet: mehr Abstand zwischen Ziel, Pfeilnummer und letztem Treffer
+
 ## 1.0.10 (31.12.2026)
 
 - Tablet und PC: Die Dartscheibe sitzt mittig unter dem Kamerabild
