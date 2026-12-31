@@ -688,7 +688,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.11</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.13</footer>
 
 <script src="wurf.js"></script>
 <script>
@@ -1988,7 +1988,10 @@ async function boardAbfragen() {
       const letzter = offen.at(-1)?.treffer;
       offen = zuordnen(wuerfe, offen, jetzt);
       // Erst jetzt ist der Arm vermessen. Steckt schon der nächste Pfeil, käme das Lob beim falschen.
-      if (vorher && !offen.length && gutGeworfen(wuerfe.find((w) => w.treffer === letzter), wuerfe, best)) sagen(['Gut.']);
+      if (vorher && !offen.length) {
+        const w = wuerfe.find((w) => w.treffer === letzter);
+        if (gutGeworfen(w, wuerfe, best)) sagen(['Gut.']); else if (zuGestreckt(w, best)) sagen(['Zu gestreckt.']);
+      }
       for (const w of wuerfe) if (w.ausholen == null) w.roh ??= mess.map(([t, a, s]) => [Math.round(t - w.t), a && Math.round(a), s]);
       if (offen.length < vorher) anzeigen();
       const neu = boardZustand(d, jetzt);

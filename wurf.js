@@ -324,7 +324,7 @@ function alleAnsagen() {
   const richtungen = [...WOHIN, ...WOHIN.slice(0, 2).flatMap((x) => WOHIN.slice(2).map((y) => x + ' und ' + y))];
   return [...new Set([
     ...FELDER.flatMap((n) => ['S' + n, 'D' + n, 'T' + n]).concat('M1', 'S25', 'Bull', '?').map(feldGesagt),
-    'Gut.', 'Pfeile ziehen.', ...PFEILE.flatMap((p) => WOHIN.map((g) => `${p}: ${g}.`)), ...GRUENDE.flatMap((d) => [d.hoch, d.tief]).filter(Boolean).map((g) => `Mehrmals ${g}.`),
+    'Gut.', 'Zu gestreckt.', 'Pfeile ziehen.', ...PFEILE.flatMap((p) => WOHIN.map((g) => `${p}: ${g}.`)), ...GRUENDE.flatMap((d) => [d.hoch, d.tief]).filter(Boolean).map((g) => `Mehrmals ${g}.`),
     'Test fertig.', 'Aufwärmen.', 'Jetzt wird gemessen.', 'Jetzt üben.', 'Zweiter Durchgang.', 'Einheit fertig.', OHNE_TIPP, ...Array.from({ length: 31 }, (_, i) => satzSchnitt(5 * (i + 1))), ...GRUENDE.map((d) => d.tipp), ...richtungen.map((r) => `Du wirfst im Schnitt ${r}.`),
     'Deine Pfeile streuen vor allem in der Höhe.', 'Deine Pfeile streuen vor allem seitlich.', 'Gegen Ende wirst du ungenauer.', 'Am Anfang warst du ungenauer.',
     'Autodarts hängt.', 'Autodarts ist gestoppt.', 'Autodarts meldet einen Fehler.', 'Autodarts antwortet nicht.',
@@ -402,6 +402,10 @@ function gutGeworfen(w, wuerfe, best) {
   const gute = best?.beste ?? h.filter((x) => x !== w && x.ausholen != null && x.treffer.abstand <= serie);
   return (genau(w.treffer) || w.treffer.abstand <= grenze) && gute.length >= 3 && !auffaellig(w, gute).length;
 }
+
+// Sofort nach dem Pfeil, damit man weiß, welcher es war. Schwelle wie beim Lob, „Gut“ und das hier schließen sich also aus
+const WEIT = WERTE.find((d) => d.k === 'strecken').hoch;
+const zuGestreckt = (w, best) => !!best?.beste && auffaellig(w, best.beste).some((a) => a.kurz === WEIT);
 
 // Sätze nach der Aufnahme: Pfeile ziehen, dazu was an schlechten Pfeilen anders war. n = Pfeile im Board
 function rundeGesagt(wuerfe, n, best) {
@@ -510,9 +514,10 @@ function testAuswerten(wuerfe, best, oberarm = 30, was) {
   const wackler = e.konstanz.filter((k) => !k.nurZeigen && k.urteil !== 'konstant' && einfluss(k))
     .sort((a, b) => (einfluss(b) * b.streuung) / b.richtwert - (einfluss(a) * a.streuung) / a.richtwert)[0];
   const wacklerTipp = wackler && {
-    titel: genug ? `${wackler.name} schwankt (± ${mitWert(wackler, wackler.streuung)}), und das verschiebt bei dir die Treffer.`
+    titel: genug ? `${wackler.name} schwankt (± ${mitWert(wackler, wackler.streuung)}) und scheint bei dir die Treffer zu verschieben.`
       : `${wackler.name} ist am ungleichmäßigsten (± ${mitWert(wackler, wackler.streuung)}).`,
-    text: genug || !was ? wackler.tipp : `${wackler.tipp} Ob das deine Treffer verschiebt, zeigt sich erst ab ${AB_PFEILE} Pfeilen, bisher sind es ${was.pfeile}.`,
+    text: wackler.tipp + (wackler.bereich ? ` Bei deinen besten Würfen: ${bereichText(wackler, wackler.bereich)}.` : '')
+      + (genug || !was ? '' : ` Ob das deine Treffer verschiebt, zeigt sich erst ab ${AB_PFEILE} Pfeilen, bisher sind es ${was.pfeile}.`),
     ansage: wackler.tipp };
 
   if (h.length < 6) {
@@ -593,5 +598,5 @@ function testAuswerten(wuerfe, best, oberarm = 30, was) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { AB_PFEILE, schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP };
+  module.exports = { AB_PFEILE, schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, zuGestreckt, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP };
 }

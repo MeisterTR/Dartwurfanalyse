@@ -1,7 +1,7 @@
 // node wurf.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
-const { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, winkel, glaetten, Wurferkenner, treffer, zuordnen, zielpunkt, testAuswerten, bestbereich, lage, WERTE, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, gutGeworfen, alleAnsagen, tondatei } = require('./wurf.js');
+const { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, winkel, glaetten, Wurferkenner, treffer, zuordnen, zielpunkt, testAuswerten, bestbereich, lage, WERTE, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, gutGeworfen, zuGestreckt, alleAnsagen, tondatei } = require('./wurf.js');
 
 // Zufall mit festem Startwert, damit der Test immer gleich läuft
 let saat = 7;
@@ -192,9 +192,9 @@ for (const [name, aendern, muster] of faelle) {
 {
   const w = serie(21, (x, i) => { x.strecken = 165 + [-9, 0, 9][i % 3]; x.ausholzeit = 400 + [500, -500, 0][i % 3]; });
   const was = (r, pfeile) => ({ pfeile, werte: WERTE.map((d) => ({ k: d.k, r: r[d.k] ?? 0 })) });
-  const rat = (z) => testAuswerten(w, undefined, 30, z).tipps.find((t) => /ungleichmäßig|verschiebt bei dir/.test(t.titel));
+  const rat = (z) => testAuswerten(w, undefined, 30, z).tipps.find((t) => /ungleichmäßig|Treffer zu verschieben/.test(t.titel));
   assert.match(rat().titel, /^Ausholdauer ist am ungleichmäßigsten/);
-  assert.match(rat(was({ strecken: 0.27 }, 300)).titel, /^Strecken schwankt .* verschiebt bei dir die Treffer/);
+  assert.match(rat(was({ strecken: 0.27 }, 300)).titel, /^Strecken schwankt .* scheint bei dir die Treffer zu verschieben/);
   assert.equal(rat(was({}, 300)), undefined);
   assert.match(rat(was({ strecken: 0.27 }, 63)).text, /ab 200 Pfeilen, bisher sind es 63/);
   // Nur seitlich mitgewandert zählt auch
@@ -277,6 +277,8 @@ assert(testAuswerten(serie(21), frueher).konstanz.some((k) => k.k === 'ausholzei
     const w = pfeil('S20', a);
     assert.equal(lob(w, serie, alt), testAuswerten([...serie, w]).noten.at(-1) === 'gut', `${a} mm: Tafel und Lob widersprechen sich`);
   }
+  assert(zuGestreckt(pfeil('S20', 18, { strecken: 175 }), alt) && !zuGestreckt(pfeil('S20', 18, { strecken: 145 }), alt) && !zuGestreckt(pfeil('S20', 18), alt), 'nur zu weit gestreckt');
+  assert(!zuGestreckt(pfeil('S20', 18, { strecken: 175 })) && !lob(pfeil('S20', 18, { strecken: 175 }), [], alt), 'ohne Vergleich still, nie zusammen mit Lob');
   const runde = (...x) => rundeGesagt(...x).join(' ');
   assert.equal(runde([...gut, w(9, 0), w(8, 0), w(7, 0)], 3), 'Pfeile ziehen.');
   assert.equal(runde([...gut, w(90, 0, { strecken: 175 }), w(8, 0), w(-5, -80)], 3), 'Pfeile ziehen. Erster Pfeil: zu weit rechts. Dritter Pfeil: zu tief.', 'einmal anders ist noch kein Muster');

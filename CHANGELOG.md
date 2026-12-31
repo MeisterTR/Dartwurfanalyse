@@ -4,6 +4,15 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.13 (31.12.2026)
+
+- Männerstimme: kurzes „Pfeile ziehen“ statt des langen Satzes
+
+## 1.0.12 (31.12.2026)
+
+- Ansage „Zu gestreckt“ direkt nach dem Pfeil, wenn der Arm deutlich weiter gestreckt war als bei deinen besten Würfen
+- Der Tipp zum schwankenden Wert nennt den Bereich deiner besten Würfe und ist vorsichtiger formuliert
+
 ## 1.0.11 (31.12.2026)
 
 - Die Meldung oben ist ohne laufenden Test nur noch eine schmale Zeile, im Test bleibt sie groß
