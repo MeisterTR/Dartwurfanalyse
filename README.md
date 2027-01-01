@@ -119,6 +119,6 @@ Die Dartwurfanalyse ist kostenlos und bleibt es. Wenn sie dir beim Training hilf
 - Fenster des Windows-Programms: [WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) von Microsoft, © Microsoft Corporation, [Lizenztext](windows/WebView2-Lizenz.txt)
 - Ansagen: erzeugt mit [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) mit eigens entworfenen Stimmen, keine echten Personen
 
-<sub>Das Bild ist gerendert und zeigt echte Wurfdaten unter dem Testnamen „Anna“. Die Figur im Kamerabild ist gezeichnet.</sub>
+<sub>Das Bild ist gerendert und zeigt echte Wurfdaten unter dem Testnamen „Anna“.</sub>
 
 <sub>© 2026 Tobias Rensen (MeisterTR)</sub>
