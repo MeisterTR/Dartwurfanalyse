@@ -612,7 +612,7 @@
 </section>
 <section class="einstellung falt">
   <h2>Kamera</h2>
-  <label>Kamera <select id="kamera"><option value="">Standard</option></select></label>
+  <div class="leiste"><label>Kamera <select id="kamera"><option value="">Standard</option></select></label><button id="kamerasuche" hidden>Kameras suchen</button></div>
   <p class="hinweis" id="aufstellen">Laptop auf Schulterhöhe genau seitlich zum Wurfarm stellen, 2 bis 3 m entfernt. Schulter, Ellbogen und Hand müssen durchgehend im Bild sein.</p>
   <label>Video auswerten <input id="datei" type="file" accept="video/*"></label>
 </section>
@@ -701,7 +701,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.14</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.15</footer>
 <div id="panne" role="alert" hidden><p>Da ging etwas schief.</p><button id="pannemelden">Fehler melden</button><button id="panneweg" aria-label="Hinweis schließen">✕</button></div>
 <dialog id="melden" aria-labelledby="meldentitel">
   <form method="dialog">
@@ -1781,15 +1781,16 @@ async function starten(datei) {
       video.src = URL.createObjectURL(datei);
     } else {
       const id = $('kamera').value;
-      const strom = await navigator.mediaDevices.getUserMedia({
-        video: { deviceId: id ? { exact: id } : undefined, width: { ideal: modell.verteilen ? 960 : 1280 }, height: { ideal: modell.verteilen ? 540 : 720 }, frameRate: { ideal: 60 } },
+      const holen = (wahl) => navigator.mediaDevices.getUserMedia({
+        video: { deviceId: wahl ? { exact: wahl } : undefined, width: { ideal: modell.verteilen ? 960 : 1280 }, height: { ideal: modell.verteilen ? 540 : 720 }, frameRate: { ideal: 60 } },
       });
+      const strom = await holen(id || gemerkt('kamera')).catch((f) => { if (id || f.name !== 'OverconstrainedError') throw f; return holen(); }); // die gemerkte ist abgezogen
       if (meiner !== lauf) return strom.getTracks().forEach((t) => t.stop());
       video.removeAttribute('src');
       video.srcObject = strom;
       $('start').hidden = false;
       tippZeigen(true);
-      kamerasListen(strom);
+      kamerasListen();
       if (modell.verteilen) belichten(strom.getVideoTracks()[0]);
     }
     await video.play();
@@ -1831,11 +1832,22 @@ async function belichten(spur) {
   }
 }
 
-async function kamerasListen(strom) {
-  const aktiv = strom.getVideoTracks()[0].getSettings().deviceId;
-  const alle = (await navigator.mediaDevices.enumerateDevices()).filter((g) => g.kind === 'videoinput');
-  $('kamera').replaceChildren(...alle.map((g, i) => new Option(g.label || 'Kamera ' + (i + 1), g.deviceId, false, g.deviceId === aktiv)));
+// Der Browser nennt die Kameras erst, wenn die Kamera erlaubt ist. Bis dahin gibt es nur „Standard“ und den Knopf „Kameras suchen“.
+async function kamerasListen() {
+  const alle = (await navigator.mediaDevices?.enumerateDevices() ?? []).filter((g) => g.kind === 'videoinput');
+  $('kamerasuche').hidden = alle.some((g) => g.label);
+  if (!$('kamerasuche').hidden) return;
+  const wahl = video.srcObject?.getVideoTracks()[0].getSettings().deviceId ?? gemerkt('kamera');
+  $('kamera').replaceChildren(...(alle.some((g) => g.deviceId === wahl) ? [] : [new Option('Standard', '')]), ...alle.map((g, i) => new Option(g.label || 'Kamera ' + (i + 1), g.deviceId, false, g.deviceId === wahl)));
 }
+$('kamerasuche').onclick = async () => {
+  try {
+    const strom = await navigator.mediaDevices.getUserMedia({ video: true }); // nur, damit der Browser fragt
+    await kamerasListen();
+    strom.getTracks().forEach((t) => t.stop());
+  } catch (f) { alert(KAMERAFEHLER[f.name] ?? 'Keine Kamera gefunden: ' + f.message); }
+};
+navigator.mediaDevices?.addEventListener('devicechange', kamerasListen); // Webcam angesteckt oder abgezogen
 
 function bild(now, meta, meiner) {
   if (meiner !== lauf) return;
@@ -2253,7 +2265,8 @@ $('melden').querySelector('form').onsubmit = () => {
 $('panneweg').onclick = () => { $('panne').hidden = true; for (const l of logbuch) abgelehnt.add(l.text); };
 addEventListener('hashchange', () => $('melden').close()); // Zurück-Taste am Handy
 $('datei').onchange = (e) => { if (e.target.files[0]) { location.hash = '#werfen'; starten(e.target.files[0]); } };
-$('kamera').onchange = () => video.srcObject && starten();
+$('kamera').onchange = () => { localStorage.setItem('dart-kamera', $('kamera').value); if (video.srcObject) starten(); };
+kamerasListen();
 scheibeBauen();
 boardSetzen(BOARD);
 anzeigen();

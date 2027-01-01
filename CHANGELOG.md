@@ -4,6 +4,11 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.15 (01.01.2027)
+
+- Kameras stehen schon vor dem ersten Start in den Einstellungen. Im Browser fragt „Kameras suchen“ vorher nach der Erlaubnis
+- Die gewählte Kamera wird gemerkt, eine neu angesteckte Webcam erscheint von selbst
+
 ## 1.0.14 (31.12.2026)
 
 - „Fehler melden“: Bei einem Programmfehler erscheint ein Hinweis, sonst steht der Knopf unter Einstellungen → Hilfe. Er bereitet einen Eintrag auf GitHub mit Protokoll vor. Du siehst vorher alles, was mitgeht, und sendest selbst ab

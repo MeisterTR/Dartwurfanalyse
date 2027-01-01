@@ -91,6 +91,7 @@ class Fenster : Form {
       var umgebung = await CoreWebView2Environment.CreateAsync(null, Path.Combine(daten, "Browser"), new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required"));
       await web.EnsureCoreWebView2Async(umgebung);
       CoreWebView2 w = web.CoreWebView2;
+      await w.Profile.SetPermissionStateAsync(CoreWebView2PermissionKind.Camera, "http://localhost", CoreWebView2PermissionState.Allow); // schon vor dem ersten Start, sonst bleibt die Kameraliste leer
       w.Settings.AreDevToolsEnabled = false;
       w.Settings.IsStatusBarEnabled = false;
       w.AddHostObjectToScript("App", new Ordner());

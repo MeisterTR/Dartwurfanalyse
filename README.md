@@ -62,7 +62,7 @@ Ohne Autodarts misst die Seite nur die Bewegung. Mehr unter [Funktionen im Detai
 | Was | Stand |
 |---|---|
 | **Windows mit Chrome und Webcam** | getestet, mit echten Würfen |
-| **Windows-Programm (EXE)** | neu, bisher nur mit nachgestelltem Board getestet, noch nicht mit echten Würfen |
+| **Windows-Programm (EXE)** | neu, auf einem Rechner mit echten Würfen getestet |
 | **Android-Tablet (App)** | getestet, mit echten Würfen (Galaxy Tab S10 Lite) |
 | **Autodarts Board Manager** | getestet an einem Board (Version 3.0.2), andere Versionen ungetestet |
 | **Android-Handy (App)** | Kamera und Board gehen auf einem Gerät, noch nicht beim Werfen ausprobiert |
