@@ -6,10 +6,18 @@
 
 **Windows-Programm (`Dartwurf_….exe`)** und **Android-App (`Dartwurf_….apk`)** von der [Release-Seite](https://github.com/MeisterTR/Dartwurfanalyse/releases/latest): einfach starten. Beide speichern zusätzlich je Tag eine Datei unter `Dokumente/Dartwurfanalyse`.
 
-**Im Browser:** `start.cmd` startet einen kleinen Server nur auf deinem Rechner und öffnet `http://localhost:8092`. Das Fenster offen lassen. Ohne Windows:
+**Im Browser:** `start.cmd` startet einen kleinen Server nur auf deinem Rechner und öffnet `http://localhost:8092`. Das Fenster offen lassen.
+
+**Unter Linux** (noch nicht getestet, Rückmeldung gern als [Issue](https://github.com/MeisterTR/Dartwurfanalyse/issues)): ein Terminal im entpackten Ordner öffnen und starten, Python 3 ist meist schon dabei:
 
 ```sh
-python -m http.server 8092 --bind 127.0.0.1
+sh start.sh
+```
+
+Öffnet sich ein anderer Browser, die Adresse `http://localhost:8092` in Chrome oder Chromium eingeben. Fehlt `start.sh` (im ZIP bis 1.0.14), geht es von Hand:
+
+```sh
+python3 -m http.server 8092 --bind 127.0.0.1
 ```
 
 Die Würfe werden je Adresse gespeichert. Öffne die Seite deshalb immer gleich. Programm, App und Browser haben jeweils eigene Daten: Mitnehmen mit „Alles als Datei sichern“ und „einlesen“.
@@ -41,7 +49,7 @@ Am einfachsten mit der App (`Dartwurf_….apk`). Ohne App zum Ausprobieren per U
 
 | Problem | Lösung |
 |---|---|
-| Kamera startet nicht | In App und Programm die Kamera in den Geräteeinstellungen erlauben. Im Browser die Seite über `start.cmd` öffnen |
+| Kamera startet nicht | In App und Programm die Kamera in den Geräteeinstellungen erlauben. Im Browser die Seite über `start.cmd` öffnen, unter Linux über `start.sh` |
 | Wenig Bilder je Sekunde | mehr Licht, Netzteil, Gerät abkühlen lassen |
 | Scheibe bleibt rot | Der Grund steht daneben: Pfeile ziehen, Board gestoppt, Kamera aus |
 | Ansagen neu erzeugen | die Sätze stehen in `alleAnsagen()` in `wurf.js` |

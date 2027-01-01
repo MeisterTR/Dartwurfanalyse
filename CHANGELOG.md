@@ -8,6 +8,7 @@ Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen
 
 - Kameras stehen schon vor dem ersten Start in den Einstellungen. Im Browser fragt „Kameras suchen“ vorher nach der Erlaubnis
 - Die gewählte Kamera wird gemerkt, eine neu angesteckte Webcam erscheint von selbst
+- Start unter Linux mit `start.sh`, läuft dort im Browser (noch nicht getestet)
 
 ## 1.0.14 (31.12.2026)
 
