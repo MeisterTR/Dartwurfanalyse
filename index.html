@@ -701,7 +701,7 @@
   </section>
 </main>
 </div>
-<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.15</footer>
+<footer id="fuss">© 2026 Tobias Rensen (MeisterTR) · Version 1.0.16</footer>
 <div id="panne" role="alert" hidden><p>Da ging etwas schief.</p><button id="pannemelden">Fehler melden</button><button id="panneweg" aria-label="Hinweis schließen">✕</button></div>
 <dialog id="melden" aria-labelledby="meldentitel">
   <form method="dialog">
@@ -1838,7 +1838,8 @@ async function kamerasListen() {
   $('kamerasuche').hidden = alle.some((g) => g.label);
   if (!$('kamerasuche').hidden) return;
   const wahl = video.srcObject?.getVideoTracks()[0].getSettings().deviceId ?? gemerkt('kamera');
-  $('kamera').replaceChildren(...(alle.some((g) => g.deviceId === wahl) ? [] : [new Option('Standard', '')]), ...alle.map((g, i) => new Option(g.label || 'Kamera ' + (i + 1), g.deviceId, false, g.deviceId === wahl)));
+  const namen = kameraNamen(alle.map((g, i) => g.label || 'Kamera ' + (i + 1)));
+  $('kamera').replaceChildren(...(alle.some((g) => g.deviceId === wahl) ? [] : [new Option('Standard', '')]), ...alle.map((g, i) => new Option(namen[i], g.deviceId, false, g.deviceId === wahl)));
 }
 $('kamerasuche').onclick = async () => {
   try {

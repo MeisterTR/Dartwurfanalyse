@@ -623,6 +623,18 @@ function issueAdresse(was, text) {
   }
 }
 
+// Android nennt Kameras nur „camera 0, facing back“. Gezählt wird je Seite nach dieser Nummer, Rückkamera 1 ist die kleinste.
+// Andere Namen (Webcams am Rechner) bleiben, wie sie sind.
+const KAMERASEITE = { back: 'Rückkamera', front: 'Frontkamera' };
+function kameraNamen(namen) {
+  const a = namen.map((n) => /^camera2? (\d+), facing (back|front)$/i.exec(n));
+  return namen.map((n, i) => {
+    if (!a[i]) return n;
+    const seite = a[i][2].toLowerCase();
+    return `${KAMERASEITE[seite]} ${1 + a.filter((x) => x && x[2].toLowerCase() === seite && +x[1] < +a[i][1]).length}`;
+  });
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { AB_PFEILE, schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, zuGestreckt, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP, saeubern, issueAdresse };
+  module.exports = { AB_PFEILE, schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, gutGeworfen, zuGestreckt, testAuswerten, zusammenhang, CFG, FELDER, winkel, glaetten, Wurferkenner, zielpunkt, passtZumFeld, treffer, zuordnen, mittel, streuung, bestbereich, lage, WERTE, median, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, alleAnsagen, tondatei, OHNE_TIPP, saeubern, issueAdresse, kameraNamen };
 }

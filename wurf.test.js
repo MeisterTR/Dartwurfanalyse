@@ -1,7 +1,7 @@
 // node wurf.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
-const { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, winkel, glaetten, Wurferkenner, treffer, zuordnen, zielpunkt, testAuswerten, bestbereich, lage, WERTE, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, gutGeworfen, zuGestreckt, alleAnsagen, tondatei, saeubern, issueAdresse } = require('./wurf.js');
+const { schwaeche, streukreis, tagVon, formtage, formUrteil, FORMTAGE, einheiten, feldText, schnittGesagt, wasZaehlt, GRUENDE, winkel, glaetten, Wurferkenner, treffer, zuordnen, zielpunkt, testAuswerten, bestbereich, lage, WERTE, gleichmaessig, lageImBild, mittelbahn, besteBahnen, boardAdresse, feldGesagt, rundeGesagt, gutGeworfen, zuGestreckt, alleAnsagen, tondatei, saeubern, issueAdresse, kameraNamen } = require('./wurf.js');
 
 // Zufall mit festem Startwert, damit der Test immer gleich läuft
 let saat = 7;
@@ -375,5 +375,8 @@ for (const [von, erwartet] of [[118, 0], [50, 1]]) {
     assert(encodeURIComponent(url).length <= 5600 && rest && text.startsWith(rest), 'zu lang oder nicht hinten gekürzt');
   }
 }
+
+assert.deepStrictEqual(kameraNamen(['camera 1, facing front', 'camera 3, facing front', 'camera 2, facing back', 'camera 0, facing back', 'HD Webcam']),
+  ['Frontkamera 1', 'Frontkamera 2', 'Rückkamera 2', 'Rückkamera 1', 'HD Webcam']);
 
 console.log('alles ok');

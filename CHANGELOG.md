@@ -4,6 +4,10 @@
 
 Neue Version: Nummer unten auf der Seite (`index.html`) erhöhen, hier eintragen, App neu bauen.
 
+## 1.0.16 (01.01.2027)
+
+- Am Handy und Tablet heißen die Kameras „Rückkamera 1“, „Frontkamera 1“ statt „camera 0, facing back“
+
 ## 1.0.15 (01.01.2027)
 
 - Kameras stehen schon vor dem ersten Start in den Einstellungen. Im Browser fragt „Kameras suchen“ vorher nach der Erlaubnis
