@@ -8,17 +8,17 @@
 
 **Im Browser:** `start.cmd` startet einen kleinen Server nur auf deinem Rechner und öffnet `http://localhost:8092`. Das Fenster offen lassen.
 
-**Unter Linux** (noch nicht getestet, Rückmeldung gern als [Issue](https://github.com/MeisterTR/Dartwurfanalyse/issues)): ein Terminal im entpackten Ordner öffnen und starten, Python 3 ist meist schon dabei:
+**Linux-Paket (`Dartwurf_….deb`)** für Debian, Ubuntu und Mint: im Terminal in den Ordner mit der Datei wechseln und installieren, `…` durch die Version ersetzen:
 
 ```sh
-sh start.sh
+sudo apt install ./Dartwurf_….deb
 ```
 
-Öffnet sich ein anderer Browser, die Adresse `http://localhost:8092` in Chrome oder Chromium eingeben. Fehlt `start.sh` (im ZIP bis 1.0.14), geht es von Hand:
+Danach startest du „Dartwurfanalyse“ aus dem Startmenü. Die Seite öffnet sich in Chrome oder Chromium unter `http://localhost:8092`. Fehlt beides, installiert `apt` Chromium mit. Der kleine Server läuft bis zum Abmelden weiter, erreichbar ist er nur auf deinem Rechner. Entfernen: `sudo apt remove dartwurfanalyse`.
 
-```sh
-python3 -m http.server 8092 --bind 127.0.0.1
-```
+**Andere Linux-Systeme:** ZIP entpacken und im Ordner `sh start.sh` ausführen, das braucht Python 3 und Chrome oder Chromium.
+
+Geprüft ist das Paket unter Debian 13 mit einer Testkamera, mit echter Webcam und Board noch nicht. Rückmeldung gern als [Issue](https://github.com/MeisterTR/Dartwurfanalyse/issues).
 
 Die Würfe werden je Adresse gespeichert. Öffne die Seite deshalb immer gleich. Programm, App und Browser haben jeweils eigene Daten: Mitnehmen mit „Alles als Datei sichern“ und „einlesen“.
 

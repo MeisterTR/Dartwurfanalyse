@@ -10,7 +10,7 @@
 
 <p align="center">
   <b>Eine Kamera seitlich zum Wurfarm misst jeden Wurf, Autodarts liefert den Treffer dazu.</b><br>
-  So siehst du, was bei deinen guten Pfeilen anders ist als bei den schlechten. Für Windows, Android und im Browser.
+  So siehst du, was bei deinen guten Pfeilen anders ist als bei den schlechten. Für Windows, Linux, Android und im Browser.
 </p>
 
 <p align="center">
@@ -66,7 +66,8 @@ Ohne Autodarts misst die Seite nur die Bewegung. Mehr unter [Funktionen im Detai
 | **Android-Tablet (App)** | getestet, mit echten Würfen (Galaxy Tab S10 Lite) |
 | **Autodarts Board Manager** | getestet an einem Board (Version 3.0.2), andere Versionen ungetestet |
 | **Android-Handy (App)** | Kamera und Board gehen auf einem Gerät, noch nicht beim Werfen ausprobiert |
-| **Linux, iPhone, Firefox, Safari** | ungetestet |
+| **Linux (Paket)** | neu, unter Debian 13 mit Chromium und Testkamera geprüft, noch nicht mit echten Würfen |
+| **iPhone, Firefox, Safari** | ungetestet |
 
 ## In vier Schritten loslegen
 
@@ -78,12 +79,14 @@ Ohne Autodarts misst die Seite nur die Bewegung. Mehr unter [Funktionen im Detai
    |---|---|
    | **Windows** 10 oder 11 mit Webcam | `Dartwurf_….exe` |
    | **Android** ab Version 11 | `Dartwurf_….apk` |
+   | **Linux** mit Debian, Ubuntu oder Mint | `Dartwurf_….deb` |
    | **Im Browser** unter Windows oder Linux (Chrome, braucht [Python](https://www.python.org/)) | `Dartwurfanalyse_….zip` |
 
 2. **Starten:**
    - **Windows:** die EXE doppelklicken, eine Installation gibt es nicht. Sie ist nicht signiert, beim ersten Mal warnt Windows deshalb: „Weitere Informationen“ → „Trotzdem ausführen“.
    - **Android:** die APK antippen und das Installieren aus dieser Quelle erlauben. Beim ersten Start die Kamera erlauben.
-   - **Browser:** ZIP entpacken und `start.cmd` doppelklicken. Die Seite öffnet sich unter `http://localhost:8092`. Unter Linux startest du sie im Terminal mit `sh start.sh` → [Anleitung](docs/Einrichtung.md#starten)
+   - **Linux:** das Paket mit `sudo apt install ./Dartwurf_….deb` installieren, danach steht „Dartwurfanalyse“ im Startmenü. Die Seite öffnet sich in Chrome oder Chromium → [Anleitung](docs/Einrichtung.md#starten)
+   - **Browser:** ZIP entpacken und `start.cmd` doppelklicken. Die Seite öffnet sich unter `http://localhost:8092`. Unter Linux startest du sie im Terminal mit `sh start.sh`.
 3. **Kamera aufstellen:** genau seitlich zum Wurfarm, auf Schulterhöhe, 2 bis 3 m entfernt → [Anleitung](docs/Einrichtung.md#kamera-aufstellen)
 4. **Unter Einstellungen** „Board suchen“, Wurfarm und Oberarmlänge eintragen, dann unter „Werfen“ den Test starten.
 
